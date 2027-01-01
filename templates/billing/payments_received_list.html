@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}Payment Received{% endblock %}
+{% block page_title %}Payment Received{% endblock %}
+{% block content %}
+<!-- KPI Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+  <div class="border border-slate-200 rounded-xl p-4 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1" style="background:#39C5C7;"></div>
+    <div class="text-xs uppercase text-slate-500">Invoices with Payment</div>
+    <div class="text-2xl font-bold mt-1">{{ total_count }}</div>
+  </div>
+  <div class="border border-slate-200 rounded-xl p-4 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1" style="background:#10b981;"></div>
+    <div class="text-xs uppercase text-slate-500">Total Received (INR eq.)</div>
+    <div class="text-2xl font-bold text-emerald-700 mt-1">{{ total_received_inr|inr }}</div>
+    {% if currency_totals %}
+    <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+      {% for ct in currency_totals %}
+        <span>{{ ct.currency__code }}: <strong class="text-slate-700">{{ ct.received|money:ct.currency__symbol }}</strong></span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="border border-slate-200 rounded-xl p-4 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1" style="background:#CBC42B;"></div>
+    <div class="text-xs uppercase text-slate-500">TDS Deducted (INR eq.)</div>
+    <div class="text-2xl font-bold text-slate-900 mt-1">{{ total_tds_inr|inr }}</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="get" class="border border-slate-200 rounded-xl p-4 mb-5 bg-slate-50/40">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Invoice #, client, UTR..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Client</label>
+      <select name="client" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Clients</option>
+        {% for c in clients %}
+          <option value="{{ c.pk }}" {% if filters.client == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Status</label>
+      <select name="status" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">Paid &amp; Partially Paid</option>
+        {% for val, lbl in statuses %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Currency</label>
+      <select name="currency" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Currencies</option>
+        {% for cur in currencies %}
+          <option value="{{ cur.pk }}" {% if filters.currency == cur.pk|stringformat:"s" %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Payment Date From</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Payment Date To</label>
+      <input type="date" name="date_to" value="{{ filters.date_to }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div class="sm:col-span-2 flex items-end gap-2">
+      <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium btn-primary">Apply Filters</button>
+      <a href="{% url 'billing:payments_received_list' %}" class="px-3 py-2 rounded-lg text-sm border border-slate-300 bg-white text-slate-600 hover:bg-slate-50">Reset</a>
+      <a href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}export=csv" title="Download CSV" aria-label="Download CSV" class="ml-auto inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+      </a>
+    </div>
+  </div>
+</form>
+
+<!-- Table -->
+<div class="border border-slate-200 rounded-xl overflow-x-auto">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
+      <tr>
+        <th class="px-4 py-3">Invoice #</th>
+        <th class="px-4 py-3">Client</th>
+        <th class="px-4 py-3">Last Payment</th>
+        <th class="px-4 py-3 text-right">Invoice Total</th>
+        <th class="px-4 py-3 text-right">Received</th>
+        <th class="px-4 py-3 text-right">TDS</th>
+        <th class="px-4 py-3 text-right">Balance Due</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3 text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for inv in page_obj %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3">
+          <a href="{% url 'billing:invoice_detail' inv.pk %}" class="font-medium text-slate-900 hover:text-[#177e80]">{{ inv.number }}</a>
+          <div class="text-xs text-slate-400">{{ inv.issue_date|date:"d M Y" }}</div>
+        </td>
+        <td class="px-4 py-3 text-slate-700">{{ inv.client }}</td>
+        <td class="px-4 py-3 text-xs text-slate-600">
+          {% if inv.last_payment_date %}{{ inv.last_payment_date|date:"d M Y" }}{% else %}—{% endif %}
+          {% with lp=inv.payments.first %}
+            {% if lp %}
+            <div class="text-[11px] text-slate-400">{{ lp.get_payment_mode_display }}{% if lp.reference_number %} · {{ lp.reference_number }}{% endif %}</div>
+            {% endif %}
+          {% endwith %}
+        </td>
+        <td class="px-4 py-3 text-right text-slate-700">{{ inv.grand_total|money:inv.currency.symbol }}</td>
+        <td class="px-4 py-3 text-right font-semibold text-emerald-700">{{ inv.amount_paid|money:inv.currency.symbol }}</td>
+        <td class="px-4 py-3 text-right text-xs text-slate-600">
+          {% if inv.tds_deducted > 0 %}{{ inv.tds_deducted|money:inv.currency.symbol }}{% else %}—{% endif %}
+        </td>
+        <td class="px-4 py-3 text-right font-medium {% if inv.balance_due > 0 %}text-slate-900{% else %}text-emerald-600{% endif %}">
+          {{ inv.balance_due|money:inv.currency.symbol }}
+        </td>
+        <td class="px-4 py-3">
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium {% if inv.status == 'PAID' %}bg-emerald-50 text-emerald-700{% else %}bg-[#CBC42B]/20 text-slate-800{% endif %}">
+            {{ inv.get_status_display }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-right whitespace-nowrap">
+          <div class="inline-flex items-center gap-1">
+            <a href="{% url 'billing:invoice_detail' inv.pk %}" title="View Invoice" aria-label="View Invoice" class="icon-btn icon-btn-teal">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </a>
+            <a href="{% url 'billing:invoice_pdf' inv.pk %}" target="_blank" title="Download PDF" aria-label="Download PDF" class="icon-btn">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">No invoices with payments received match the selected filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex items-center gap-2">
+    {% if page_obj.has_previous %}
+      <a href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50">← Prev</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}page={{ page_obj.next_page_number }}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50">Next →</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

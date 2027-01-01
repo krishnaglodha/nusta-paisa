@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}GST & Reports{% endblock %}
+{% block page_title %}GST &amp; Financial Reports{% endblock %}
+{% block content %}
+<!-- Tabs -->
+<div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-5 text-sm">
+  <a href="?tab=gstr1" class="px-3.5 py-1.5 rounded-lg font-medium {% if tab == 'gstr1' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">GSTR-1</a>
+  <a href="?tab=gstr3b" class="px-3.5 py-1.5 rounded-lg font-medium {% if tab == 'gstr3b' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">GSTR-3B</a>
+  <a href="?tab=monthly" class="px-3.5 py-1.5 rounded-lg font-medium {% if tab == 'monthly' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Monthly Report</a>
+  <a href="?tab=quarterly" class="px-3.5 py-1.5 rounded-lg font-medium {% if tab == 'quarterly' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Quarterly Report (FY)</a>
+</div>
+
+<!-- Filters + Exports -->
+<div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+  <form method="get" class="flex flex-wrap items-end gap-2 text-sm">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if tab == 'gstr1' or tab == 'gstr3b' %}
+      <div><label class="block text-xs text-slate-500 mb-1">From</label><input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="rounded-lg border border-slate-300 px-3 py-1.5"></div>
+      <div><label class="block text-xs text-slate-500 mb-1">To</label><input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="rounded-lg border border-slate-300 px-3 py-1.5"></div>
+    {% elif tab == 'monthly' %}
+      <div><label class="block text-xs text-slate-500 mb-1">Month</label>
+        <select name="month" class="rounded-lg border border-slate-300 px-3 py-1.5">
+          {% for num, name in months %}<option value="{{ num }}" {% if month == num %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="block text-xs text-slate-500 mb-1">Year</label><input type="number" name="year" value="{{ year }}" class="rounded-lg border border-slate-300 px-3 py-1.5 w-24"></div>
+    {% elif tab == 'quarterly' %}
+      <div><label class="block text-xs text-slate-500 mb-1">Financial Year</label>
+        <select name="fy" class="rounded-lg border border-slate-300 px-3 py-1.5">
+          {% for f in fys %}<option value="{{ f }}" {% if fy == f %}selected{% endif %}>FY {{ f }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="block text-xs text-slate-500 mb-1">Quarter</label>
+        <select name="quarter" class="rounded-lg border border-slate-300 px-3 py-1.5">
+          <option value="1" {% if quarter == 1 %}selected{% endif %}>Q1 (Apr–Jun)</option>
+          <option value="2" {% if quarter == 2 %}selected{% endif %}>Q2 (Jul–Sep)</option>
+          <option value="3" {% if quarter == 3 %}selected{% endif %}>Q3 (Oct–Dec)</option>
+          <option value="4" {% if quarter == 4 %}selected{% endif %}>Q4 (Jan–Mar)</option>
+        </select>
+      </div>
+    {% endif %}
+    <button type="submit" class="px-4 py-1.5 rounded-lg text-sm font-medium btn-primary">Apply</button>
+  </form>
+
+  <div class="flex gap-2 text-xs">
+    <a href="?{{ request.GET.urlencode }}&export=csv" class="px-3 py-2 rounded-lg border border-slate-300 font-medium hover:bg-slate-50">CSV</a>
+    <a href="?{{ request.GET.urlencode }}&export=xlsx" class="px-3 py-2 rounded-lg font-medium btn-accent">Excel (.xlsx)</a>
+    <a href="?{{ request.GET.urlencode }}&export=pdf" class="px-3 py-2 rounded-lg border border-slate-300 font-medium hover:bg-slate-50">PDF</a>
+  </div>
+</div>
+
+{% if tab == 'gstr1' %}
+  <div class="grid sm:grid-cols-4 gap-4 mb-6 text-sm">
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">Taxable (INR)</div><div class="text-lg font-bold">{{ data.totals.taxable_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">CGST</div><div class="text-lg font-bold">{{ data.totals.cgst_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">SGST</div><div class="text-lg font-bold">{{ data.totals.sgst_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">IGST</div><div class="text-lg font-bold">{{ data.totals.igst_inr|inr }}</div></div>
+  </div>
+  <div class="space-y-6">
+    <div class="border border-slate-200 rounded-xl overflow-x-auto">
+      <div class="px-4 py-3 border-b font-semibold text-sm bg-slate-50">B2B Invoices ({{ data.b2b|length }})</div>
+      <table class="min-w-full divide-y divide-slate-100 text-xs">
+        <thead class="text-left text-slate-500"><tr><th class="px-4 py-2">Invoice #</th><th class="px-4 py-2">Date</th><th class="px-4 py-2">Client / GSTIN</th><th class="px-4 py-2 text-right">Taxable</th><th class="px-4 py-2 text-right">CGST</th><th class="px-4 py-2 text-right">SGST</th><th class="px-4 py-2 text-right">IGST</th><th class="px-4 py-2 text-right">Total</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in data.b2b %}<tr><td class="px-4 py-2 font-medium">{{ r.invoice_number }}</td><td class="px-4 py-2">{{ r.invoice_date }}</td><td class="px-4 py-2">{{ r.client_name }} <span class="text-slate-400 font-mono">{{ r.gstin }}</span></td><td class="px-4 py-2 text-right">{{ r.taxable_inr|inr }}</td><td class="px-4 py-2 text-right">{{ r.cgst_inr|inr }}</td><td class="px-4 py-2 text-right">{{ r.sgst_inr|inr }}</td><td class="px-4 py-2 text-right">{{ r.igst_inr|inr }}</td><td class="px-4 py-2 text-right font-semibold">{{ r.total_inr|inr }}</td></tr>
+          {% empty %}<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">No B2B invoices in range.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="border border-slate-200 rounded-xl overflow-x-auto">
+      <div class="px-4 py-3 border-b font-semibold text-sm bg-slate-50">Exports — LUT / IGST ({{ data.exports|length }})</div>
+      <table class="min-w-full divide-y divide-slate-100 text-xs">
+        <thead class="text-left text-slate-500"><tr><th class="px-4 py-2">Invoice #</th><th class="px-4 py-2">Client</th><th class="px-4 py-2">Currency</th><th class="px-4 py-2 text-right">FX Value</th><th class="px-4 py-2 text-right">INR Value</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in data.exports %}<tr><td class="px-4 py-2 font-medium">{{ r.invoice_number }}</td><td class="px-4 py-2">{{ r.client_name }}</td><td class="px-4 py-2">{{ r.currency }}</td><td class="px-4 py-2 text-right">{{ r.invoice_value_fx }}</td><td class="px-4 py-2 text-right font-semibold">{{ r.total_inr|inr }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No export invoices in range.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% elif tab == 'gstr3b' %}
+  <div class="grid md:grid-cols-3 gap-5 text-sm">
+    <div class="border border-slate-200 rounded-xl p-5 space-y-2">
+      <h3 class="font-semibold text-slate-900 border-b pb-2">3.1 Outward Supplies</h3>
+      <div class="flex justify-between"><span>Taxable</span><strong>{{ data.outward_supplies.taxable_value_inr|inr }}</strong></div>
+      <div class="flex justify-between"><span>Zero-Rated Exports</span><strong>{{ data.outward_supplies.zero_rated_exports_inr|inr }}</strong></div>
+      <div class="flex justify-between"><span>CGST</span><span>{{ data.outward_supplies.cgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>SGST</span><span>{{ data.outward_supplies.sgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>IGST</span><span>{{ data.outward_supplies.igst_inr|inr }}</span></div>
+      <div class="flex justify-between pt-2 border-t font-bold"><span>Total Output Tax</span><span>{{ data.outward_supplies.total_tax_inr|inr }}</span></div>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-5 space-y-2">
+      <h3 class="font-semibold text-slate-900 border-b pb-2">4. Eligible ITC (Vendors)</h3>
+      <div class="flex justify-between"><span>CGST ITC</span><span>{{ data.eligible_itc.cgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>SGST ITC</span><span>{{ data.eligible_itc.sgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>IGST ITC</span><span>{{ data.eligible_itc.igst_inr|inr }}</span></div>
+      <div class="flex justify-between pt-2 border-t font-bold"><span>Total ITC</span><span>{{ data.eligible_itc.total_itc_inr|inr }}</span></div>
+    </div>
+    <div class="border border-[#39C5C7] bg-[#39C5C7]/5 rounded-xl p-5 space-y-2">
+      <h3 class="font-semibold text-slate-900 border-b border-[#39C5C7]/30 pb-2">Net GST Payable</h3>
+      <div class="flex justify-between"><span>CGST</span><span>{{ data.net_tax_payable.cgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>SGST</span><span>{{ data.net_tax_payable.sgst_inr|inr }}</span></div>
+      <div class="flex justify-between"><span>IGST</span><span>{{ data.net_tax_payable.igst_inr|inr }}</span></div>
+      <div class="flex justify-between pt-2 border-t border-[#39C5C7]/30 text-base font-bold"><span>Net Payable</span><span>{{ data.net_tax_payable.total_net_inr|inr }}</span></div>
+    </div>
+  </div>
+{% else %}
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-sm">
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">Invoiced Revenue</div><div class="text-xl font-bold">{{ data.summary.invoiced_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">Collected Cash</div><div class="text-xl font-bold text-emerald-700">{{ data.summary.collected_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">Vendor Spend</div><div class="text-xl font-bold">{{ data.summary.vendor_spend_inr|inr }}</div></div>
+    <div class="border border-slate-200 rounded-xl p-4"><div class="text-xs text-slate-500">Net Profit (Accrual)</div><div class="text-xl font-bold text-[#177e80]">{{ data.summary.net_accrual_profit_inr|inr }}</div></div>
+  </div>
+  <div class="grid sm:grid-cols-3 gap-4 mb-6 text-xs">
+    <div class="border border-slate-200 rounded-xl p-4">Output GST: <strong>{{ data.summary.output_gst_inr|inr }}</strong></div>
+    <div class="border border-slate-200 rounded-xl p-4">TDS Receivable (Clients): <strong>{{ data.summary.expected_tds_receivable_inr|inr }}</strong></div>
+    <div class="border border-slate-200 rounded-xl p-4">TDS Payable (Vendors): <strong>{{ data.summary.vendor_tds_payable_inr|inr }}</strong></div>
+  </div>
+  <div class="border border-slate-200 rounded-xl overflow-x-auto">
+    <div class="px-4 py-3 border-b bg-slate-50 font-semibold text-sm">Invoices in Period ({{ data.invoices|length }})</div>
+    <table class="min-w-full divide-y divide-slate-100 text-xs">
+      <thead class="text-left text-slate-500"><tr><th class="px-4 py-2">Number</th><th class="px-4 py-2">Date</th><th class="px-4 py-2">Client</th><th class="px-4 py-2 text-right">INR Total</th><th class="px-4 py-2">Status</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for inv in data.invoices %}<tr><td class="px-4 py-2 font-medium">{{ inv.number }}</td><td class="px-4 py-2">{{ inv.date }}</td><td class="px-4 py-2">{{ inv.client }}</td><td class="px-4 py-2 text-right font-semibold">{{ inv.grand_total_inr|inr }}</td><td class="px-4 py-2">{{ inv.status }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No invoices in this period.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

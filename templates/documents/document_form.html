@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl border border-slate-200 rounded-xl p-6">
+  <form method="post" enctype="multipart/form-data" class="grid md:grid-cols-2 gap-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="{% if field.name == 'title' or field.name == 'file' or field.name == 'description' %}md:col-span-2{% endif %}">
+      <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="text-xs text-slate-500 mt-1">{{ field.help_text }}</p>{% endif %}
+      {% for err in field.errors %}<p class="text-xs text-red-600 mt-1">{{ err }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="md:col-span-2 flex gap-3 pt-3 border-t">
+      <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium btn-primary">Save Document</button>
+      <a href="{% url 'documents:list' %}" class="px-4 py-2 rounded-lg text-sm border border-slate-200">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

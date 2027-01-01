@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}{{ client }}{% endblock %}
+{% block page_title %}{{ client }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+  <div>
+    <div class="text-sm text-slate-500">{{ client.email }} {% if client.phone %}· {{ client.phone }}{% endif %}</div>
+    <div class="mt-2 flex flex-wrap gap-2 text-xs">
+      {% if not client.is_active %}
+      <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 font-semibold">Archived</span>
+      {% endif %}
+      <span class="px-2.5 py-1 rounded-full bg-[#39C5C7]/15 text-[#177e80] font-medium">{{ client.currency.code }}</span>
+      <span class="px-2.5 py-1 rounded-full bg-[#CBC42B]/20 text-slate-800 font-medium">{{ client.get_gst_treatment_display }}</span>
+      <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">{{ client.place_of_supply_label }}</span>
+    </div>
+  </div>
+  <div class="flex gap-1.5">
+    {% if perms_map.clients_write %}
+    <a href="{% url 'clients:edit' client.pk %}" title="Edit Client" aria-label="Edit Client" class="icon-btn border border-slate-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+    {% if client.is_active %}
+    <form method="post" action="{% url 'clients:archive' client.pk %}" class="inline" onsubmit="return confirm('Archive {{ client|escapejs }}? It will be hidden from the active client list and new document dropdowns.');">
+      {% csrf_token %}
+      <button type="submit" title="Archive Client" aria-label="Archive Client" class="icon-btn icon-btn-gold border border-[#CBC42B]/50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+      </button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'clients:unarchive' client.pk %}" class="inline">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="detail">
+      <button type="submit" title="Restore Client" aria-label="Restore Client" class="icon-btn icon-btn-teal border border-[#39C5C7]/50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      </button>
+    </form>
+    {% endif %}
+    {% endif %}
+    {% if perms_map.clients_delete %}
+    <a href="{% url 'clients:delete' client.pk %}" title="Delete Client" aria-label="Delete Client" class="icon-btn icon-btn-danger border border-red-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4 mb-6 text-sm">
+  <div class="border border-slate-200 rounded-xl p-4">
+    <div class="text-xs uppercase text-slate-400 mb-1">Address</div>
+    <div>{{ client.address_line1 }} {{ client.address_line2 }}</div>
+    <div>{{ client.city }} {{ client.pincode }}</div>
+    <div>{{ client.country }}</div>
+  </div>
+  <div class="border border-slate-200 rounded-xl p-4">
+    <div class="text-xs uppercase text-slate-400 mb-1">Tax Identifiers</div>
+    <div>GSTIN: <span class="font-mono">{{ client.gstin|default:"—" }}</span></div>
+    <div>PAN: <span class="font-mono">{{ client.pan|default:"—" }}</span></div>
+    <div>Default TDS Rate: {{ client.default_tds_rate }}%</div>
+  </div>
+  <div class="border border-slate-200 rounded-xl p-4">
+    <div class="text-xs uppercase text-slate-400 mb-1">Owner &amp; Receiving Bank</div>
+    <div>{{ client.created_by.get_full_name|default:client.created_by.username }}</div>
+    <div class="text-xs text-slate-600 mt-1">Bank: <strong>{% if client.default_bank_account %}{{ client.default_bank_account }}{% else %}Company Default{% endif %}</strong></div>
+    <div class="text-xs text-slate-500 mt-1">Created {{ client.created_at|date:"d M Y" }}</div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6">
+  <div class="border border-slate-200 rounded-xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Quotations</div>
+    <div class="divide-y divide-slate-100 text-sm">
+      {% for q in quotations %}
+      <a href="{% url 'billing:quotation_detail' q.pk %}" class="px-4 py-2.5 flex justify-between hover:bg-slate-50">
+        <span>{{ q.number }}</span><span class="font-medium">{{ q.grand_total|money:q.currency.symbol }}</span>
+      </a>
+      {% empty %}<div class="px-4 py-6 text-center text-slate-400">No quotations.</div>{% endfor %}
+    </div>
+  </div>
+  {% if invoices %}
+  <div class="border border-slate-200 rounded-xl overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Tax Invoices</div>
+    <div class="divide-y divide-slate-100 text-sm">
+      {% for i in invoices %}
+      <a href="{% url 'billing:invoice_detail' i.pk %}" class="px-4 py-2.5 flex justify-between hover:bg-slate-50">
+        <span>{{ i.number }}</span><span class="font-medium">{{ i.grand_total|money:i.currency.symbol }}</span>
+      </a>
+      {% empty %}<div class="px-4 py-6 text-center text-slate-400">No invoices.</div>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

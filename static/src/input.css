@@ -1,0 +1,269 @@
+@import "tailwindcss";
+
+@source "../../templates/**/*.html";
+@source "../../apps/**/*.py";
+@source "../../static/js/**/*.js";
+
+@theme {
+  --color-brand-teal: #39C5C7;
+  --color-brand-teal-dark: #28a3a5;
+  --color-brand-gold: #CBC42B;
+  --color-brand-gold-dark: #a6a01e;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .brand-text,
+.sidebar-collapsed .sidebar-section-title,
+.sidebar-collapsed .user-meta {
+  display: none;
+}
+
+.sidebar-collapsed .sidebar-desktop {
+  width: 4.5rem;
+}
+
+.sidebar-collapsed .nav-item {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.btn-primary {
+  background-color: #39C5C7;
+  color: #ffffff;
+}
+.btn-primary:hover {
+  background-color: #28a3a5;
+}
+
+.btn-accent {
+  background-color: #CBC42B;
+  color: #0f172a;
+}
+.btn-accent:hover {
+  background-color: #b7b022;
+}
+
+/* Rich text content rendering */
+.rt-content p { margin: 0 0 0.25rem 0; }
+.rt-content p:last-child { margin-bottom: 0; }
+.rt-content ul { list-style: disc; padding-left: 1.25rem; margin: 0.2rem 0; }
+.rt-content ol { list-style: decimal; padding-left: 1.25rem; margin: 0.2rem 0; }
+.rt-content table { border-collapse: collapse; margin: 0.35rem 0; font-size: 0.75rem; }
+.rt-content th, .rt-content td { border: 1px solid #cbd5e1; padding: 0.2rem 0.45rem; }
+.rt-content th { background: #f1f5f9; font-weight: 600; }
+.rt-content code { background: #f1f5f9; padding: 0 0.25rem; border-radius: 0.2rem; font-size: 0.85em; }
+.rt-content a { color: #177e80; text-decoration: underline; }
+.rt-editor-wrap .ql-toolbar { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; border-color: #cbd5e1; padding: 4px 6px; background: #f8fafc; }
+.rt-editor-wrap .ql-container { border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem; border-color: #cbd5e1; min-height: 76px; font-size: 0.8125rem; background: #fff; }
+.rt-editor-wrap .ql-editor { min-height: 76px; padding: 6px 10px; }
+
+/* Select2 Tailwind-aligned branding (#39C5C7) */
+.select2-container {
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+.select2-container .select2-selection--single {
+  height: 38px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.5rem !important;
+  background-color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.select2-container .select2-selection--single .select2-selection__rendered {
+  color: #0f172a !important;
+  padding-left: 0.75rem !important;
+  padding-right: 2rem !important;
+  line-height: 1.25rem !important;
+  font-size: 0.875rem;
+}
+.select2-container .select2-selection--single .select2-selection__placeholder {
+  color: #94a3b8 !important;
+}
+.select2-container .select2-selection--single .select2-selection__arrow {
+  height: 36px !important;
+  right: 6px !important;
+}
+.select2-container--open .select2-selection--single,
+.select2-container--focus .select2-selection--single {
+  border-color: #39C5C7 !important;
+  box-shadow: 0 0 0 3px rgba(57, 197, 199, 0.22) !important;
+  outline: none !important;
+}
+.select2-dropdown {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+  overflow: hidden;
+  z-index: 60 !important;
+}
+.select2-container--default .select2-search--dropdown {
+  padding: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.375rem !important;
+  padding: 5px 8px !important;
+  font-size: 0.8125rem;
+  outline: none;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+  border-color: #39C5C7 !important;
+}
+.select2-container--default .select2-results__option {
+  padding: 6px 10px !important;
+  font-size: 0.8125rem;
+}
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+  background-color: #39C5C7 !important;
+  color: #ffffff !important;
+}
+.select2-container--default .select2-results__option--selected {
+  background-color: rgba(57, 197, 199, 0.14) !important;
+  color: #0f172a !important;
+  font-weight: 500;
+}
+/* Compact Select2 inside data tables (e.g., Accounts Checklist) */
+table .select2-container .select2-selection--single {
+  height: 30px !important;
+}
+table .select2-container .select2-selection--single .select2-selection__rendered {
+  font-size: 0.72rem !important;
+  padding-left: 0.5rem !important;
+  padding-right: 1.5rem !important;
+}
+table .select2-container .select2-selection--single .select2-selection__arrow {
+  height: 28px !important;
+}
+/* Multi-select Select2 (used in Custom Dashboard widget filters) */
+.select2-container .select2-selection--multiple {
+  min-height: 38px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.5rem !important;
+  padding: 2px 6px !important;
+  background-color: #ffffff !important;
+}
+.select2-container--default.select2-container--focus .select2-selection--multiple {
+  border-color: #39C5C7 !important;
+  box-shadow: 0 0 0 3px rgba(57, 197, 199, 0.22) !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background-color: rgba(57, 197, 199, 0.14) !important;
+  border: 1px solid rgba(57, 197, 199, 0.45) !important;
+  color: #0f172a !important;
+  border-radius: 0.375rem !important;
+  font-size: 0.75rem !important;
+  padding: 2px 6px !important;
+}
+
+/* Reusable compact icon action buttons */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  color: #475569;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+.icon-btn-teal {
+  color: #177e80;
+}
+.icon-btn-teal:hover {
+  background-color: rgba(57, 197, 199, 0.14);
+  color: #0f5c5e;
+}
+.icon-btn-danger {
+  color: #dc2626;
+}
+.icon-btn-danger:hover {
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+.icon-btn-gold {
+  color: #8f8917;
+}
+.icon-btn-gold:hover {
+  background-color: rgba(203, 196, 43, 0.18);
+  color: #6b660e;
+}
+.icon-btn-sm {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+/* Intro.js branded theme (#39C5C7 teal / #CBC42B gold) */
+.introjs-tooltip {
+  border-radius: 0.75rem !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.22) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif !important;
+  min-width: 260px !important;
+  max-width: 360px !important;
+}
+.introjs-tooltip-title {
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+}
+.introjs-tooltiptext {
+  font-size: 0.825rem !important;
+  line-height: 1.5 !important;
+  color: #475569 !important;
+}
+.introjs-progressbar {
+  background-color: #CBC42B !important;
+}
+.introjs-button {
+  border-radius: 0.5rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+  padding: 0.38rem 0.8rem !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+}
+.introjs-button:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+.introjs-nextbutton,
+.introjs-donebutton {
+  background: #39C5C7 !important;
+  border-color: #39C5C7 !important;
+  color: #ffffff !important;
+}
+.introjs-nextbutton:hover,
+.introjs-donebutton:hover {
+  background: #28a3a5 !important;
+  border-color: #28a3a5 !important;
+  color: #ffffff !important;
+}
+.introjs-overlay {
+  z-index: 99990 !important;
+}
+.introjs-helperLayer {
+  border-radius: 0.625rem !important;
+  box-shadow: rgba(57, 197, 199, 0.85) 0 0 0 2px, rgba(15, 23, 42, 0.45) 0 0 0 5000px !important;
+  z-index: 99991 !important;
+}
+.introjs-tooltipReferenceLayer {
+  z-index: 99999 !important;
+}

@@ -1,0 +1,10 @@
+.venv
+.git
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+media
+staticfiles
+.env
+db.sqlite3

@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Company Settings{% endblock %}
+{% block page_title %}Company Settings{% endblock %}
+{% block content %}
+<div class="flex flex-wrap gap-2 border-b border-slate-200 mb-6 pb-3 text-sm">
+  <a href="?tab=company" class="px-3 py-1.5 rounded-lg font-medium {% if active_tab == 'company' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Company &amp; GST</a>
+  <a href="?tab=branding" class="px-3 py-1.5 rounded-lg font-medium {% if active_tab == 'branding' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Branding &amp; Invoice</a>
+  <a href="?tab=bank" class="px-3 py-1.5 rounded-lg font-medium {% if active_tab == 'bank' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Bank Details</a>
+  <a href="?tab=email" class="px-3 py-1.5 rounded-lg font-medium {% if active_tab == 'email' %}bg-[#39C5C7] text-white{% else %}text-slate-600 hover:bg-slate-100{% endif %}">Brevo Email &amp; Reminders</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="{% if active_tab == 'bank' %}hidden{% endif %} border border-slate-200 rounded-xl p-6 space-y-6">
+  {% csrf_token %}
+  <input type="hidden" name="active_tab" value="{{ active_tab }}">
+
+  <!-- Company & GST -->
+  <div class="{% if active_tab != 'company' %}hidden{% endif %} grid md:grid-cols-2 gap-4">
+    <div><label class="block text-sm font-medium mb-1">Company Name</label>{{ form.company_name }}</div>
+    <div><label class="block text-sm font-medium mb-1">Legal Name</label>{{ form.legal_name }}</div>
+    <div><label class="block text-sm font-medium mb-1">Email</label>{{ form.email }}</div>
+    <div><label class="block text-sm font-medium mb-1">Phone</label>{{ form.phone }}</div>
+    <div><label class="block text-sm font-medium mb-1">Website</label>{{ form.website }}</div>
+    <div><label class="block text-sm font-medium mb-1">Address Line 1</label>{{ form.address_line1 }}</div>
+    <div><label class="block text-sm font-medium mb-1">Address Line 2</label>{{ form.address_line2 }}</div>
+    <div><label class="block text-sm font-medium mb-1">City</label>{{ form.city }}</div>
+    <div><label class="block text-sm font-medium mb-1">State (GST Place of Origin)</label>{{ form.state_code }}</div>
+    <div><label class="block text-sm font-medium mb-1">Pincode</label>{{ form.pincode }}</div>
+    <div><label class="block text-sm font-medium mb-1">Country</label>{{ form.country }}</div>
+    <div><label class="block text-sm font-medium mb-1">GSTIN</label>{{ form.gstin }}</div>
+    <div><label class="block text-sm font-medium mb-1">PAN</label>{{ form.pan }}</div>
+    <div><label class="block text-sm font-medium mb-1">CIN</label>{{ form.cin }}</div>
+    <div><label class="block text-sm font-medium mb-1">LUT Number (for 0% exports)</label>{{ form.lut_number }}</div>
+    <div><label class="block text-sm font-medium mb-1">LUT Valid Until</label>{{ form.lut_valid_until }}</div>
+  </div>
+
+  <!-- Branding -->
+  <div class="{% if active_tab != 'branding' %}hidden{% endif %} space-y-6">
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Company Logo Upload Card -->
+      <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col gap-3 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-slate-900">Company Logo</label>
+          <span class="text-[11px] text-slate-400">PNG / JPG / WebP</span>
+        </div>
+        <div class="h-24 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center p-2 overflow-hidden">
+          {% if settings_obj.logo %}
+            <img src="{{ settings_obj.logo.url }}" alt="Company Logo" class="max-h-20 max-w-full object-contain">
+          {% else %}
+            <span class="text-xs text-slate-400">No logo uploaded</span>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <label for="id_logo" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold btn-primary cursor-pointer shrink-0">
+            ↑ Choose Logo File
+          </label>
+          <input id="id_logo" type="file" name="logo" accept="image/*" class="hidden" data-file-label="logo-file-name">
+          <span id="logo-file-name" class="text-xs text-slate-500 truncate min-w-0 flex-1">
+            {% if settings_obj.logo %}{{ settings_obj.logo.name }}{% else %}No file chosen{% endif %}
+          </span>
+        </div>
+        {% if settings_obj.logo %}
+        <label class="inline-flex items-center gap-2 text-xs text-red-600 cursor-pointer w-fit">
+          <input type="checkbox" name="logo-clear" id="logo-clear_id" class="h-3.5 w-3.5 rounded accent-red-600">
+          <span>Remove current logo</span>
+        </label>
+        {% endif %}
+      </div>
+
+      <!-- Signature Image Upload Card -->
+      <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col gap-3 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-slate-900">Signature Image (for PDF)</label>
+          <span class="text-[11px] text-slate-400">Transparent PNG ideal</span>
+        </div>
+        <div class="h-24 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center p-2 overflow-hidden">
+          {% if settings_obj.signature %}
+            <img src="{{ settings_obj.signature.url }}" alt="Signature" class="max-h-20 max-w-full object-contain">
+          {% else %}
+            <span class="text-xs text-slate-400">No signature uploaded</span>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <label for="id_signature" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold btn-primary cursor-pointer shrink-0">
+            ↑ Choose Signature File
+          </label>
+          <input id="id_signature" type="file" name="signature" accept="image/*" class="hidden" data-file-label="sig-file-name">
+          <span id="sig-file-name" class="text-xs text-slate-500 truncate min-w-0 flex-1">
+            {% if settings_obj.signature %}{{ settings_obj.signature.name }}{% else %}No file chosen{% endif %}
+          </span>
+        </div>
+        {% if settings_obj.signature %}
+        <label class="inline-flex items-center gap-2 text-xs text-red-600 cursor-pointer w-fit">
+          <input type="checkbox" name="signature-clear" id="signature-clear_id" class="h-3.5 w-3.5 rounded accent-red-600">
+          <span>Remove current signature</span>
+        </label>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="md:col-span-2">
+        <label class="block text-sm font-medium mb-1">Signatory Name / Designation (optional)</label>
+        {{ form.signatory_name }}
+        <p class="text-xs text-slate-500 mt-1">{{ form.signatory_name.help_text }}</p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Primary Invoice Color</label>
+        <div class="flex items-center gap-3">
+          {{ form.primary_color }}
+          <span id="primary-color-hex" class="font-mono text-sm text-slate-700 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50">{{ settings_obj.primary_color }}</span>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Secondary Highlight Color</label>
+        <div class="flex items-center gap-3">
+          {{ form.secondary_color }}
+          <span id="secondary-color-hex" class="font-mono text-sm text-slate-700 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50">{{ settings_obj.secondary_color }}</span>
+        </div>
+      </div>
+      <div><label class="block text-sm font-medium mb-1">Default Payment Terms (Days)</label>{{ form.default_payment_terms_days }}</div>
+      <div><label class="block text-sm font-medium mb-1">Default GST Rate (%)</label>{{ form.default_gst_rate }}</div>
+      <div><label class="block text-sm font-medium mb-1">Default SAC Code</label>{{ form.default_sac_code }}</div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="block text-xs font-medium mb-1">QT Prefix</label>{{ form.quotation_prefix }}</div>
+        <div><label class="block text-xs font-medium mb-1">PI Prefix</label>{{ form.proforma_prefix }}</div>
+        <div><label class="block text-xs font-medium mb-1">INV Prefix</label>{{ form.invoice_prefix }}</div>
+      </div>
+      <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Default Terms &amp; Conditions</label>{{ form.default_terms }}</div>
+      <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Invoice Footer Note</label>{{ form.invoice_footer_note }}</div>
+      <div class="md:col-span-2">
+        <label class="block text-sm font-medium mb-1">Bottom Marketing (Rich Text)</label>
+        {{ form.bottom_marketing }}
+        <p class="text-xs text-slate-500 mt-1">{{ form.bottom_marketing.help_text }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bank Details handled in dedicated multi-account panel below -->
+  <div class="hidden">
+    {{ form.bank_name }}{{ form.account_holder_name }}{{ form.account_number }}{{ form.ifsc_code }}{{ form.branch }}{{ form.swift_code }}{{ form.upi_id }}
+  </div>
+
+  <!-- Brevo Email & Reminders -->
+  <div class="{% if active_tab != 'email' %}hidden{% endif %} space-y-6">
+    <div class="rounded-lg border p-4 text-sm {% if brevo_key_configured %}border-[#39C5C7]/50 bg-[#39C5C7]/5{% else %}border-[#CBC42B] bg-[#CBC42B]/15{% endif %}">
+      <div class="font-semibold text-slate-900">
+        Brevo Transactional Email API:
+        {% if brevo_key_configured %}
+          <span class="text-emerald-700">API key detected in .env ✓</span>
+        {% else %}
+          <span class="text-amber-800">BREVO_API_KEY not found in .env</span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-slate-600 mt-1">All quotes, proforma invoices, tax invoices, and automated reminders are sent via Brevo v3 API using <code>BREVO_API_KEY</code> from <code>.env</code>.</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="md:col-span-2 flex items-center gap-2">{{ form.brevo_enabled }} <label class="text-sm font-medium">Enable Brevo Email Sending</label></div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Verified Sender Email</label>
+        {{ form.brevo_sender_email }}
+        <p class="text-xs text-slate-500 mt-1">{{ form.brevo_sender_email.help_text }}</p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Sender Display Name</label>
+        {{ form.brevo_sender_name }}
+        <p class="text-xs text-slate-500 mt-1">{{ form.brevo_sender_name.help_text }}</p>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-200 pt-4 grid md:grid-cols-3 gap-4">
+      <div class="md:col-span-3 flex items-center gap-2">{{ form.reminders_enabled }} <label class="text-sm font-medium">Enable Automated Payment Reminders (Celery Beat @ 09:30 IST)</label></div>
+      <div><label class="block text-sm font-medium mb-1">Days Before Due Date</label>{{ form.remind_days_before_due }}</div>
+      <div class="flex items-center gap-2 pt-6">{{ form.remind_on_due_date }} <label class="text-sm">Remind on due date</label></div>
+      <div><label class="block text-sm font-medium mb-1">Overdue Day Milestones</label>{{ form.remind_days_after_due }}</div>
+    </div>
+  </div>
+
+  <div class="pt-3 border-t border-slate-200 flex items-center gap-3">
+    <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium btn-primary">Save Settings</button>
+  </div>
+</form>
+
+{% if active_tab == 'bank' %}
+<div class="space-y-6">
+  <!-- Existing Company Bank Accounts -->
+  <div class="border border-slate-200 rounded-xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+      <div>
+        <h2 class="font-semibold text-slate-900">Company Bank Accounts ({{ bank_accounts|length }})</h2>
+        <p class="text-xs text-slate-500">Select which bank account appears on each Quotation, Proforma Invoice, or Tax Invoice PDF. The default account is used automatically if none is selected.</p>
+      </div>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for acc in bank_accounts %}
+      <div class="p-5 flex flex-col md:flex-row md:items-start md:justify-between gap-4 hover:bg-slate-50/60">
+        <div class="space-y-1 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold text-slate-900">{{ acc.label }}</span>
+            {% if acc.is_default %}<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#39C5C7]/15 text-[#177e80]">Default</span>{% endif %}
+            {% if acc.currency %}<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#CBC42B]/25 text-slate-800">{{ acc.currency.code }}</span>{% endif %}
+            {% if not acc.is_active %}<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-600">Inactive</span>{% endif %}
+          </div>
+          <div class="text-slate-700">{{ acc.bank_name }}{% if acc.branch %} — {{ acc.branch }}{% endif %}</div>
+          <div class="text-xs text-slate-600 space-x-3">
+            <span>A/C Holder: <strong>{{ acc.account_holder_name }}</strong></span>
+            <span>A/C No: <strong class="font-mono">{{ acc.account_number }}</strong></span>
+            {% if acc.ifsc_code %}<span>IFSC: <strong class="font-mono">{{ acc.ifsc_code }}</strong></span>{% endif %}
+            {% if acc.swift_code %}<span>SWIFT: <strong class="font-mono">{{ acc.swift_code }}</strong></span>{% endif %}
+            {% if acc.iban %}<span>IBAN: <strong class="font-mono">{{ acc.iban }}</strong></span>{% endif %}
+            {% if acc.upi_id %}<span>UPI: <strong>{{ acc.upi_id }}</strong></span>{% endif %}
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 shrink-0">
+          {% if not acc.is_default and acc.is_active %}
+          <form method="post" action="{% url 'core:bank_account_set_default' acc.pk %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" title="Set as Default" aria-label="Set as Default" class="icon-btn icon-btn-gold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+            </button>
+          </form>
+          {% endif %}
+          <a href="{% url 'core:bank_account_edit' acc.pk %}" title="Edit" aria-label="Edit" class="icon-btn">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </a>
+          <form method="post" action="{% url 'core:bank_account_delete' acc.pk %}" class="inline" onsubmit="return confirm('Delete bank account {{ acc.label|escapejs }}?');">
+            {% csrf_token %}
+            <button type="submit" title="Delete" aria-label="Delete" class="icon-btn icon-btn-danger">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      <div class="p-8 text-center text-sm text-slate-400">No bank accounts added yet. Add your first account below.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Add New Bank Account Form -->
+  <div class="border border-slate-200 rounded-xl p-6">
+    <h3 class="font-semibold text-slate-900 mb-4">+ Add Bank Account</h3>
+    <form method="post" action="{% url 'core:bank_account_create' %}" class="grid md:grid-cols-2 gap-4 text-sm">
+      {% csrf_token %}
+      <div><label class="block text-sm font-medium mb-1">Account Label *</label>{{ bank_form.label }}</div>
+      <div><label class="block text-sm font-medium mb-1">Currency (optional)</label>{{ bank_form.currency }}</div>
+      <div><label class="block text-sm font-medium mb-1">Bank Name *</label>{{ bank_form.bank_name }}</div>
+      <div><label class="block text-sm font-medium mb-1">Account Holder Name *</label>{{ bank_form.account_holder_name }}</div>
+      <div><label class="block text-sm font-medium mb-1">Account Number *</label>{{ bank_form.account_number }}</div>
+      <div><label class="block text-sm font-medium mb-1">IFSC Code</label>{{ bank_form.ifsc_code }}</div>
+      <div><label class="block text-sm font-medium mb-1">Branch</label>{{ bank_form.branch }}</div>
+      <div><label class="block text-sm font-medium mb-1">SWIFT Code</label>{{ bank_form.swift_code }}</div>
+      <div><label class="block text-sm font-medium mb-1">IBAN</label>{{ bank_form.iban }}</div>
+      <div><label class="block text-sm font-medium mb-1">UPI ID</label>{{ bank_form.upi_id }}</div>
+      <div class="md:col-span-2 flex flex-wrap items-center gap-6">
+        <label class="inline-flex items-center gap-2">{{ bank_form.is_default }} Set as Default Account</label>
+        <label class="inline-flex items-center gap-2">{{ bank_form.is_active }} Active</label>
+      </div>
+      <div class="md:col-span-2 pt-2">
+        <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium btn-primary">Add Bank Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if active_tab == 'email' %}
+<div class="mt-6 border border-slate-200 rounded-xl p-5">
+  <h3 class="font-semibold text-sm text-slate-900 mb-2">Send Test Email via Brevo</h3>
+  <form method="post" action="{% url 'notifications:test_brevo' %}" class="flex flex-wrap gap-3">
+    {% csrf_token %}
+    <input type="email" name="test_email" required placeholder="you@company.com" class="flex-1 min-w-[240px] rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium btn-accent">Send Test via Brevo</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Show chosen filename immediately in custom upload cards
+  document.querySelectorAll("input[type='file'][data-file-label]").forEach(function (inp) {
+    inp.addEventListener("change", function () {
+      const target = document.getElementById(inp.dataset.fileLabel);
+      if (target && inp.files && inp.files.length) {
+        target.textContent = inp.files[0].name;
+      }
+    });
+  });
+
+  // Live hex code display beside color pickers
+  const pCol = document.getElementById("id_primary_color");
+  const pHex = document.getElementById("primary-color-hex");
+  if (pCol && pHex) pCol.addEventListener("input", () => { pHex.textContent = pCol.value.toUpperCase(); });
+  const sCol = document.getElementById("id_secondary_color");
+  const sHex = document.getElementById("secondary-color-hex");
+  if (sCol && sHex) sCol.addEventListener("input", () => { sHex.textContent = sCol.value.toUpperCase(); });
+
+  document.querySelectorAll("textarea.rt-settings-source").forEach(function (textarea) {
+    if (typeof Quill === "undefined") return;
+    const wrap = document.createElement("div");
+    wrap.className = "rt-editor-wrap";
+    const el = document.createElement("div");
+    wrap.appendChild(el);
+    textarea.parentNode.insertBefore(wrap, textarea);
+    textarea.classList.add("hidden");
+
+    const quill = new Quill(el, {
+      theme: "snow",
+      placeholder: "Add promotional text, links, announcements, or referral CTA...",
+      modules: {
+        toolbar: [
+          [{ header: [3, 4, false] }],
+          ["bold", "italic", "underline"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["link", "clean"],
+        ],
+      },
+    });
+    const initial = textarea.value || "";
+    if (initial) {
+      if (/<[a-z][\s\S]*>/i.test(initial)) {
+        quill.clipboard.dangerouslyPasteHTML(initial);
+      } else {
+        quill.setText(initial);
+      }
+    }
+    const sync = () => {
+      const h = quill.root.innerHTML;
+      textarea.value = h === "<p><br></p>" ? "" : h;
+    };
+    quill.on("text-change", sync);
+    const form = textarea.closest("form");
+    if (form) form.addEventListener("submit", sync);
+  });
+});
+</script>
+{% endblock %}

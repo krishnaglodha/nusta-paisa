@@ -1,0 +1,192 @@
+{% load nusta_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 14mm {% if signature_url and company.bottom_marketing %}64mm{% elif signature_url or company.bottom_marketing %}50mm{% else %}34mm{% endif %} 14mm;
+    @bottom-center {
+      content: element(pdf-footer);
+      width: 100%;
+      vertical-align: bottom;
+    }
+  }
+  body { font-family: "DejaVu Sans", "Noto Sans", sans-serif; font-size: 10px; color: #1e293b; }
+  .accent-bar { height: 6px; background: {{ company.primary_color }}; margin-bottom: 14px; border-radius: 3px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid {{ company.primary_color }}; padding-bottom: 12px; margin-bottom: 16px; }
+  .doc-title { font-size: 20px; font-weight: bold; color: {{ company.primary_color }}; letter-spacing: 0.5px; }
+  .grid { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+  .box { flex: 1; background: #f8fafc; padding: 10px; border-radius: 6px; border-left: 3px solid {{ company.secondary_color }}; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { background: {{ company.primary_color }}; color: #fff; padding: 7px 8px; text-align: left; font-size: 9px; text-transform: uppercase; }
+  td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .num { text-align: right; }
+  .totals { width: 42%; margin-left: auto; margin-top: 12px; }
+  .totals td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
+  .grand td { font-size: 12px; font-weight: bold; background: {{ company.primary_color }}18; border-top: 2px solid {{ company.primary_color }}; }
+  .pdf-footer-running { position: running(pdf-footer); width: 100%; padding-bottom: 8mm; }
+  .footer { padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 8px; color: #475569; }
+  .footer-terms { margin-bottom: 6px; }
+  .marketing-box { margin-top: 6px; padding: 6px 9px; border-radius: 5px; background: #f8fafc; border-left: 3px solid {{ company.secondary_color }}; color: #1e293b; font-size: 8.5px; }
+  .footer-note { margin-top: 6px; font-size: 7.5px; color: #64748b; }
+  .signature-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .signature-box { text-align: right; min-width: 170px; }
+  .signature-img { max-height: 46px; max-width: 165px; margin: 2px 0 2px auto; display: block; }
+  .signature-line { border-top: 1px solid #94a3b8; margin-top: 3px; padding-top: 2px; font-size: 8px; color: #334155; }
+  .rt-content p { margin: 0 0 3px 0; }
+  .rt-content p:last-child { margin-bottom: 0; }
+  .rt-content ul, .rt-content ol { margin: 2px 0 3px 0; padding-left: 14px; }
+  .rt-content li { margin-bottom: 1px; }
+  .rt-content table { width: auto; border-collapse: collapse; margin: 4px 0; font-size: 8.5px; }
+  .rt-content th, .rt-content td { border: 1px solid #cbd5e1; padding: 2px 6px; background: #fff; color: #1e293b; text-transform: none; }
+  .rt-content th { background: #f1f5f9; font-weight: bold; }
+  .rt-content code { background: #f1f5f9; padding: 0 2px; font-size: 8.5px; }
+</style>
+</head>
+<body>
+  <div class="accent-bar"></div>
+  <div class="header">
+    <div>
+      {% if logo_url %}<img src="{{ logo_url }}" style="max-height:48px; margin-bottom:6px;"><br>{% endif %}
+      <strong style="font-size:14px;">{{ company.company_name }}</strong><br>
+      {{ company.address_line1 }}{% if company.address_line2 %}, {{ company.address_line2 }}{% endif %}<br>
+      {{ company.city }} {{ company.pincode }}, {{ company.state_name }}<br>
+      {% if company.gstin %}GSTIN: <strong>{{ company.gstin }}</strong> | {% endif %}{% if company.pan %}PAN: {{ company.pan }}{% endif %}<br>
+      {{ company.email }} {% if company.phone %}| {{ company.phone }}{% endif %}
+    </div>
+    <div style="text-align:right;">
+      <div class="doc-title">{{ doc_title }}</div>
+      <div style="margin-top:6px;">
+        <strong># {{ doc.number }}</strong><br>
+        Issue Date: {{ doc.issue_date|date:"d M Y" }}<br>
+        {% if doc_kind == 'quotation' %}Valid Until: {{ doc.valid_until|date:"d M Y" }}{% else %}Due Date: {{ doc.due_date|date:"d M Y" }}{% endif %}<br>
+        Place of Supply: {{ doc.place_of_supply }}
+        {% if doc.lut_number_snapshot %}<br>LUT No: {{ doc.lut_number_snapshot }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <div style="font-size:8.5px; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Bill To</div>
+      <strong style="font-size:11px;">{{ doc.client }}</strong><br>
+      {% if doc.client.address_line1 %}{{ doc.client.address_line1 }}<br>{% endif %}
+      {{ doc.client.city }} {{ doc.client.pincode }} {{ doc.client.country }}<br>
+      {% if doc.client.gstin %}GSTIN: <strong>{{ doc.client.gstin }}</strong><br>{% endif %}
+      {{ doc.client.email }}
+    </div>
+    <div class="box">
+      <div style="font-size:8.5px; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Bank Details</div>
+      {% if bank %}
+        <strong>{{ bank.bank_name }}</strong><br>
+        A/C Name: {{ bank.account_holder_name }}<br>
+        A/C No: {{ bank.account_number }}<br>
+        {% if bank.ifsc_code %}IFSC: {{ bank.ifsc_code }} {% endif %}{% if bank.swift_code %}| SWIFT: {{ bank.swift_code }}{% endif %}<br>
+        {% if bank.iban %}IBAN: {{ bank.iban }}<br>{% endif %}
+        {% if bank.branch %}Branch: {{ bank.branch }}<br>{% endif %}
+        {% if bank.upi_id %}UPI: {{ bank.upi_id }}{% endif %}
+      {% else %}
+        <strong>{{ company.bank_name|default:"—" }}</strong><br>
+        A/C Name: {{ company.account_holder_name|default:company.company_name }}<br>
+        A/C No: {{ company.account_number|default:"—" }}<br>
+        IFSC: {{ company.ifsc_code|default:"—" }} {% if company.swift_code %}| SWIFT: {{ company.swift_code }}{% endif %}<br>
+        {% if company.upi_id %}UPI: {{ company.upi_id }}{% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:32%;">Description</th>
+        <th>HSN/SAC</th>
+        <th class="num">Qty</th>
+        <th class="num">Rate</th>
+        <th class="num">Taxable</th>
+        <th class="num">GST</th>
+        <th class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td class="rt-content">{{ item.description|rich_text }}</td>
+        <td>{{ item.hsn_sac }}</td>
+        <td class="num">{{ item.quantity }} {{ item.unit }}</td>
+        <td class="num">{{ item.unit_price|money:doc.currency.symbol }}</td>
+        <td class="num">{{ item.taxable_amount|money:doc.currency.symbol }}</td>
+        <td class="num">
+          {% if doc.tax_type == 'EXPORT_ZERO' %}0% (LUT)
+          {% elif doc.tax_type == 'CGST_SGST' %}C:{{ item.cgst_rate }}%<br>S:{{ item.sgst_rate }}%
+          {% else %}I:{{ item.igst_rate }}%{% endif %}
+        </td>
+        <td class="num"><strong>{{ item.line_total|money:doc.currency.symbol }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Subtotal</td><td class="num">{{ doc.subtotal|money:doc.currency.symbol }}</td></tr>
+    {% if doc.discount_amount > 0 %}<tr><td>Discount</td><td class="num">-{{ doc.discount_amount|money:doc.currency.symbol }}</td></tr>{% endif %}
+    <tr><td>Taxable Value</td><td class="num">{{ doc.taxable_total|money:doc.currency.symbol }}</td></tr>
+    {% if doc.cgst_total > 0 %}<tr><td>CGST</td><td class="num">{{ doc.cgst_total|money:doc.currency.symbol }}</td></tr>{% endif %}
+    {% if doc.sgst_total > 0 %}<tr><td>SGST</td><td class="num">{{ doc.sgst_total|money:doc.currency.symbol }}</td></tr>{% endif %}
+    {% if doc.igst_total > 0 %}<tr><td>IGST</td><td class="num">{{ doc.igst_total|money:doc.currency.symbol }}</td></tr>{% endif %}
+    <tr class="grand"><td>Grand Total ({{ doc.currency.code }})</td><td class="num">{{ doc.grand_total|money:doc.currency.symbol }}</td></tr>
+    {% if doc.currency.code != 'INR' %}
+    <tr><td>INR Equivalent (@ ₹{{ doc.exchange_rate_to_inr }})</td><td class="num">{{ doc.grand_total_inr|inr }}</td></tr>
+    {% endif %}
+    {% if doc_kind == 'invoice' and doc.tds_amount > 0 %}
+    <tr><td>Expected TDS ({{ doc.tds_rate }}%)</td><td class="num">{{ doc.tds_amount|money:doc.currency.symbol }}</td></tr>
+    <tr><td><strong>Net Receivable</strong></td><td class="num"><strong>{{ doc.net_receivable|money:doc.currency.symbol }}</strong></td></tr>
+    {% endif %}
+  </table>
+
+  <p style="margin-top:12px;"><strong>Amount in words:</strong> {{ amount_in_words }}</p>
+  {% if doc.tax_type == 'EXPORT_ZERO' %}
+  <p style="padding:6px 8px; background:#f8fafc; border-left:3px solid {{ company.primary_color }}; font-size:9px;">
+    SUPPLY MEANT FOR EXPORT UNDER LETTER OF UNDERTAKING (LUT) WITHOUT PAYMENT OF INTEGRATED TAX.
+  </p>
+  {% endif %}
+  {% if doc.notes %}<div class="rt-content" style="margin-top:8px;"><strong>Notes:</strong> {{ doc.notes|rich_text }}</div>{% endif %}
+
+  <div class="pdf-footer-running">
+    {% if signature_url or company.signatory_name %}
+    <div class="signature-row">
+      <div class="signature-box">
+        <div style="font-size:8px; color:#64748b;">For <strong>{{ company.company_name }}</strong></div>
+        {% if signature_url %}
+          <img src="{{ signature_url }}" class="signature-img" alt="Authorized Signature">
+        {% else %}
+          <div style="height:32px;"></div>
+        {% endif %}
+        <div class="signature-line">
+          {% if company.signatory_name %}{{ company.signatory_name }}<br>{% endif %}
+          <span style="color:#64748b;">Authorized Signatory</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+      {% if doc.terms or company.default_terms %}
+      <div class="footer-terms rt-content">
+        <strong style="text-transform:uppercase; font-size:7.5px; letter-spacing:0.4px; color:#334155;">Terms &amp; Conditions</strong>
+        {{ doc.terms|default:company.default_terms|rich_text }}
+      </div>
+      {% endif %}
+      {% if company.bottom_marketing %}
+      <div class="marketing-box rt-content">
+        {{ company.bottom_marketing|rich_text }}
+      </div>
+      {% endif %}
+      {% if company.invoice_footer_note %}
+      <div class="footer-note">{{ company.invoice_footer_note }}</div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

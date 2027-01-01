@@ -1,0 +1,98 @@
+<!-- Quick Command Palette (Cmd/Ctrl+K) -->
+<div id="cmd-palette-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-20 px-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-200">
+      <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input id="cmd-palette-input" type="text" placeholder="Jump to a page… (e.g. Clients, Invoices, Checklist)" autocomplete="off" class="w-full text-sm text-slate-900 placeholder-slate-400 focus:outline-none">
+      <kbd class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-500">ESC</kbd>
+    </div>
+    <div id="cmd-palette-list" class="max-h-80 overflow-y-auto py-1.5 divide-y divide-slate-50"></div>
+    <div class="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+      <span>Use <strong>↑ ↓</strong> and <strong>Enter</strong> to jump</span>
+      <span>Press <strong>?</strong> for all shortcuts</span>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Cheat Sheet Modal (?) -->
+<div id="shortcuts-help-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+      <div>
+        <h3 class="font-semibold text-slate-900">Keyboard Shortcuts</h3>
+        <p class="text-xs text-slate-500">Uses conflict-free shortcuts so native <code>⌘C</code> copy, <code>⌘V</code> paste, and <code>⌘F</code> find always work.</p>
+      </div>
+      <button type="button" id="shortcuts-help-close" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">✕</button>
+    </div>
+    <div id="shortcuts-help-body" class="p-5 grid sm:grid-cols-2 gap-2.5 max-h-[65vh] overflow-y-auto text-sm"></div>
+  </div>
+</div>
+
+<!-- Chord indicator pill -->
+<div id="chord-indicator" class="fixed bottom-4 right-4 z-40 hidden px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-mono shadow-lg"></div>
+
+<script>
+window.NUSTA_SHORTCUTS = [
+  { label: "Home", url: "{% url 'core:dashboard' %}", chord: "g h", alt: "h", group: "Go to" },
+  { label: "Dashboard (Custom)", url: "{% url 'dashboards:list' %}", chord: "g d", alt: "d", group: "Go to" },
+  {% if perms_map.clients_view %}
+  { label: "Clients", url: "{% url 'clients:list' %}", chord: "g c", alt: "c", group: "Go to" },
+  {% endif %}
+  {% if perms_map.quotations_view %}
+  { label: "Quotations", url: "{% url 'billing:quotation_list' %}", chord: "g q", alt: "q", group: "Go to" },
+  {% endif %}
+  {% if perms_map.proformas_view %}
+  { label: "Proforma Invoices", url: "{% url 'billing:proforma_list' %}", chord: "g p", alt: "p", group: "Go to" },
+  {% endif %}
+  {% if perms_map.invoices_view %}
+  { label: "Invoices", url: "{% url 'billing:invoice_list' %}", chord: "g i", alt: "i", group: "Go to" },
+  {% endif %}
+  {% if perms_map.recurring_view %}
+  { label: "Recurring Invoices", url: "{% url 'billing:recurring_list' %}", chord: "g r", alt: "r", group: "Go to" },
+  {% endif %}
+  {% if perms_map.vendors_view %}
+  { label: "Vendors", url: "{% url 'vendors:vendor_list' %}", chord: "g v", alt: "v", group: "Go to" },
+  {% endif %}
+  {% if perms_map.vendor_payments_view %}
+  { label: "Vendor Payments", url: "{% url 'vendors:payment_list' %}", chord: "g m", alt: "m", group: "Go to" },
+  {% endif %}
+  {% if perms_map.checklist_view %}
+  { label: "Accounts Checklist", url: "{% url 'checklist:list' %}", chord: "g k", alt: "k", group: "Go to" },
+  {% endif %}
+  {% if perms_map.documents_view %}
+  { label: "Documentation", url: "{% url 'documents:list' %}", chord: "g f", alt: "f", group: "Go to" },
+  {% endif %}
+  {% if perms_map.reports_view %}
+  { label: "GST & Reports", url: "{% url 'reports:index' %}", chord: "g g", alt: "g", group: "Go to" },
+  {% endif %}
+  {% if perms_map.currencies_view %}
+  { label: "Currencies & FX", url: "{% url 'core:currency_list' %}", chord: "g x", alt: "x", group: "Go to" },
+  {% endif %}
+  {% if perms_map.emails_view %}
+  { label: "Email Logs", url: "{% url 'notifications:logs' %}", chord: "g e", alt: "e", group: "Go to" },
+  {% endif %}
+  {% if perms_map.users_manage %}
+  { label: "Users & Roles", url: "{% url 'accounts:user_list' %}", chord: "g u", alt: "u", group: "Go to" },
+  {% endif %}
+  { label: "MCP Tokens", url: "{% url 'accounts:token_list' %}", chord: "g t", alt: "t", group: "Go to" },
+  {% if perms_map.settings_view %}
+  { label: "Settings", url: "{% url 'core:settings' %}", chord: "g s", alt: "s", group: "Go to" },
+  {% endif %}
+  {% if perms_map.invoices_write %}
+  { label: "New Invoice", url: "{% url 'billing:invoice_create' %}", chord: "n i", group: "Create" },
+  {% endif %}
+  {% if perms_map.clients_write %}
+  { label: "New Client", url: "{% url 'clients:create' %}", chord: "n c", group: "Create" },
+  {% endif %}
+  {% if perms_map.quotations_write %}
+  { label: "New Quotation", url: "{% url 'billing:quotation_create' %}", chord: "n q", group: "Create" },
+  {% endif %}
+  {% if perms_map.proformas_write %}
+  { label: "New Proforma Invoice", url: "{% url 'billing:proforma_create' %}", chord: "n p", group: "Create" },
+  {% endif %}
+  {% if perms_map.documents_write %}
+  { label: "Upload Document", url: "{% url 'documents:create' %}", chord: "n d", group: "Create" },
+  {% endif %}
+  { label: "New Custom Dashboard", url: "{% url 'dashboards:create' %}", chord: "n b", group: "Create" }
+];
+</script>

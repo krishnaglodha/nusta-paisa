@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl border border-slate-200 rounded-xl p-6">
+  <form method="post" class="space-y-6 text-sm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="text-red-600">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="md:col-span-2"><label class="block font-medium mb-1">Widget Title *</label>{{ form.title }}</div>
+      <div><label class="block font-medium mb-1">Widget Type</label>{{ form.widget_type }}</div>
+      <div><label class="block font-medium mb-1">Data Source</label>{{ form.data_source }}</div>
+      <div id="wrap-metric"><label class="block font-medium mb-1">Metric</label>{{ form.metric }}</div>
+      <div id="wrap-group-by"><label class="block font-medium mb-1">Group By (X-Axis)</label>{{ form.group_by }}</div>
+      <div><label class="block font-medium mb-1">Width on Dashboard</label>{{ form.width }}</div>
+      <div id="wrap-row-limit"><label class="block font-medium mb-1">Max Table Rows</label>{{ form.row_limit }}</div>
+    </div>
+
+    <div class="border-t border-slate-200 pt-5 space-y-4">
+      <h3 class="font-semibold text-slate-900">Filters</h3>
+      <p class="text-xs text-slate-500">Amounts are always grouped separately per currency (USD, EUR, ZAR, INR) without INR conversion. For Profit widgets, Vendor Expenses match any selected Vendor(s) <strong>or</strong> Vendor Payments tagged with the selected Client(s).</p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div><label class="block font-medium mb-1">Currency Filter</label>{{ form.currency_mode }}</div>
+        <div id="wrap-currencies"><label class="block font-medium mb-1">Specific Currencies</label>{{ form.currencies }}</div>
+        <div><label class="block font-medium mb-1">Clients (optional)</label>{{ form.clients }}</div>
+        <div><label class="block font-medium mb-1">Vendors (optional — for Vendor Payments / Profit)</label>{{ form.vendors }}</div>
+        <div class="md:col-span-2"><label class="block font-medium mb-1">Statuses (optional)</label>{{ form.statuses }}</div>
+        <div><label class="block font-medium mb-1">Date From (overrides dashboard default)</label>{{ form.date_from }}</div>
+        <div><label class="block font-medium mb-1">Date To (overrides dashboard default)</label>{{ form.date_to }}</div>
+      </div>
+    </div>
+
+    <div class="flex gap-3 pt-4 border-t border-slate-200">
+      <button type="submit" class="px-5 py-2 rounded-lg font-medium btn-primary">Save Widget</button>
+      <a href="{% url 'dashboards:detail' dashboard.pk %}" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const typeEl = document.getElementById("id_widget_type");
+  const srcEl = document.getElementById("id_data_source");
+  const curModeEl = document.getElementById("id_currency_mode");
+  const syncVisibility = () => {
+    const t = typeEl?.value || "";
+    const s = srcEl?.value || "";
+    const isProfit = t === "PROFIT" || s === "PROFIT";
+    const isTable = t === "TABLE";
+    const isKpi = t === "KPI";
+    document.getElementById("wrap-metric")?.classList.toggle("hidden", isProfit || isTable);
+    document.getElementById("wrap-group-by")?.classList.toggle("hidden", isProfit || isTable || isKpi);
+    document.getElementById("wrap-row-limit")?.classList.toggle("hidden", !isTable);
+    document.getElementById("wrap-currencies")?.classList.toggle("hidden", curModeEl?.value !== "SPECIFIC");
+  };
+  [typeEl, srcEl, curModeEl].forEach((el) => el && el.addEventListener("change", syncVisibility));
+  syncVisibility();
+});
+</script>
+{% endblock %}

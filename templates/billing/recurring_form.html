@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit Recurring Schedule{% endblock %}
+{% block page_title %}Edit Recurring Schedule — {{ schedule.template_invoice.number }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl border border-slate-200 rounded-xl p-6">
+  <form method="post" class="grid md:grid-cols-2 gap-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% for err in field.errors %}<p class="text-xs text-red-600 mt-1">{{ err }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="md:col-span-2 flex gap-3 pt-3 border-t">
+      <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium btn-primary">Save Schedule</button>
+      <a href="{% url 'billing:recurring_list' %}" class="px-4 py-2 rounded-lg text-sm border border-slate-200">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

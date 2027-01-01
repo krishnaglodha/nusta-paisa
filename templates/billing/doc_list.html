@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex flex-wrap items-center gap-3">
+    {% if doc_kind == 'quotation' or doc_kind == 'proforma' %}
+    <div class="inline-flex items-center rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs font-medium">
+      <a href="{% url list_url_name %}" class="px-3 py-1.5 rounded-md transition {% if filters.status != 'CONVERTED' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}">
+        Active <span class="ml-1 text-[11px] text-slate-400">{{ open_count }}</span>
+      </a>
+      <a href="{% url list_url_name %}?status=CONVERTED" class="px-3 py-1.5 rounded-md transition {% if filters.status == 'CONVERTED' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-500 hover:text-slate-900{% endif %}">
+        Converted <span class="ml-1 text-[11px] text-slate-400">{{ converted_count }}</span>
+      </a>
+    </div>
+    {% endif %}
+    <div class="text-sm text-slate-500">Showing <strong>{{ total_count }}</strong> record{{ total_count|pluralize }}</div>
+  </div>
+  {% if can_write %}
+  <a href="{% url create_url_name %}" title="New {{ title|slice:':-1' }}" aria-label="New {{ title|slice:':-1' }}" class="inline-flex items-center justify-center w-9 h-9 rounded-lg btn-primary shrink-0">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filters Card -->
+<form method="get" class="border border-slate-200 rounded-xl p-4 mb-5 bg-slate-50/40">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Number, client, notes..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Client</label>
+      <select name="client" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Clients</option>
+        {% for c in clients %}
+          <option value="{{ c.pk }}" {% if filters.client == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Status</label>
+      <select name="status" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Statuses</option>
+        {% for val, lbl in statuses %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Currency</label>
+      <select name="currency" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Currencies</option>
+        {% for cur in currencies %}
+          <option value="{{ cur.pk }}" {% if filters.currency == cur.pk|stringformat:"s" %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Tax Type</label>
+      <select name="tax_type" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Tax Types</option>
+        {% for val, lbl in tax_types %}
+          <option value="{{ val }}" {% if filters.tax_type == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Issue Date From</label>
+      <input type="date" name="date_from" value="{{ filters.date_from }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Issue Date To</label>
+      <input type="date" name="date_to" value="{{ filters.date_to }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+    </div>
+    <div class="flex items-end gap-2">
+      <button type="submit" class="flex-1 px-4 py-2 rounded-lg text-sm font-medium btn-primary">Apply Filters</button>
+      <a href="{% url list_url_name %}" class="px-3 py-2 rounded-lg text-sm border border-slate-300 bg-white text-slate-600 hover:bg-slate-50">Reset</a>
+    </div>
+  </div>
+</form>
+
+<!-- Standalone Bulk Action Form (avoids nested forms with per-row Delete) -->
+<form id="bulk-action-form" method="post" action="{% url bulk_url_name %}">
+  {% csrf_token %}
+  <input type="hidden" name="action" id="bulk-action-input" value="">
+  <input type="hidden" name="select_all_matching" id="bulk-select-all-matching" value="0">
+  <input type="hidden" name="q" value="{{ filters.q }}">
+  <input type="hidden" name="client" value="{{ filters.client }}">
+  <input type="hidden" name="status" value="{{ filters.status }}">
+  <input type="hidden" name="currency" value="{{ filters.currency }}">
+  <input type="hidden" name="tax_type" value="{{ filters.tax_type }}">
+  <input type="hidden" name="date_from" value="{{ filters.date_from }}">
+  <input type="hidden" name="date_to" value="{{ filters.date_to }}">
+  <div id="bulk-selected-ids"></div>
+</form>
+
+<!-- Contextual Bulk Toolbar -->
+<div id="bulk-toolbar" class="hidden mb-3 rounded-xl border border-[#39C5C7] bg-[#39C5C7]/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm">
+  <div class="flex flex-wrap items-center gap-2 text-slate-900">
+    <span class="font-semibold"><span id="bulk-count">0</span> selected</span>
+    {% if total_count > page_obj|length %}
+      <button type="button" id="select-all-matching-btn" class="text-xs font-medium text-[#177e80] underline hover:no-underline cursor-pointer">
+        Select all {{ total_count }} matching current filters
+      </button>
+      <button type="button" id="clear-matching-btn" class="hidden text-xs font-medium text-slate-600 underline hover:no-underline cursor-pointer">
+        Clear selection
+      </button>
+    {% endif %}
+  </div>
+  <div class="flex flex-wrap items-center gap-2 text-xs">
+    <button type="button" data-bulk-action="export_csv" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium hover:bg-slate-50 cursor-pointer">
+      ↓ Download CSV
+    </button>
+    {% if can_send %}
+    <button type="button" data-bulk-action="send_email" class="px-3 py-1.5 rounded-lg font-medium btn-accent cursor-pointer">
+      ✉ Send Email
+    </button>
+    {% endif %}
+    {% if can_write %}
+    <button type="button" data-bulk-action="delete" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 cursor-pointer">
+      Delete Selected
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="border border-slate-200 rounded-xl overflow-x-auto">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
+      <tr>
+        <th class="px-3 py-3 w-10">
+          <input type="checkbox" id="select-all-page" title="Select all on this page" class="h-4 w-4 rounded border-slate-300 accent-[#39C5C7] cursor-pointer">
+        </th>
+        <th class="px-4 py-3">Number</th>
+        <th class="px-4 py-3">Client</th>
+        <th class="px-4 py-3">Issue Date</th>
+        <th class="px-4 py-3">GST Type</th>
+        <th class="px-4 py-3 text-right">Total</th>
+        {% if doc_kind == 'invoice' %}<th class="px-4 py-3 text-right">Balance Due</th>{% endif %}
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3 text-right">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for d in page_obj %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-3 py-3">
+          <input type="checkbox" value="{{ d.pk }}" class="row-checkbox h-4 w-4 rounded border-slate-300 accent-[#39C5C7] cursor-pointer">
+        </td>
+        <td class="px-4 py-3 font-medium text-slate-900">
+          <a href="{% url detail_url_name d.pk %}" class="hover:text-[#177e80]">{{ d.number }}</a>
+          {% if doc_kind == 'invoice' and d.is_recurring_template %}
+          <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-[#39C5C7]/15 text-[#177e80] font-semibold">↻ Recurring</span>
+          {% elif doc_kind == 'invoice' and d.parent_recurring_schedule %}
+          <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Auto</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-slate-700">{{ d.client }}</td>
+        <td class="px-4 py-3 text-slate-500 text-xs">{{ d.issue_date|date:"d M Y" }}</td>
+        <td class="px-4 py-3 text-xs text-slate-600">{{ d.tax_type }}</td>
+        <td class="px-4 py-3 text-right font-semibold">{{ d.grand_total|money:d.currency.symbol }}</td>
+        {% if doc_kind == 'invoice' %}
+        <td class="px-4 py-3 text-right font-medium {% if d.balance_due > 0 %}text-slate-900{% else %}text-emerald-600{% endif %}">{{ d.balance_due|money:d.currency.symbol }}</td>
+        {% endif %}
+        <td class="px-4 py-3">
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium
+            {% if d.status == 'PAID' or d.status == 'ACCEPTED' %}bg-emerald-50 text-emerald-700
+            {% elif d.status == 'OVERDUE' or d.status == 'REJECTED' or d.status == 'CANCELLED' %}bg-red-50 text-red-700
+            {% elif d.status == 'CONVERTED' %}bg-[#39C5C7]/15 text-[#177e80]
+            {% else %}bg-[#CBC42B]/20 text-slate-800{% endif %}">{{ d.get_status_display }}</span>
+        </td>
+        <td class="px-4 py-3 text-right whitespace-nowrap">
+          <div class="inline-flex items-center gap-1">
+            <a href="{% url detail_url_name d.pk %}" title="Open" aria-label="Open" class="icon-btn icon-btn-teal">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </a>
+            {% if can_write %}
+            <form method="post" action="{% url delete_url_name d.pk %}" class="inline" onsubmit="return confirm('Delete {{ d.number|escapejs }}? This cannot be undone.');">
+              {% csrf_token %}
+              <button type="submit" title="Delete" aria-label="Delete" class="icon-btn icon-btn-danger">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">No documents match the selected filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="flex items-center gap-2">
+    {% if page_obj.has_previous %}
+      <a href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50">← Prev</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a href="?{% if filter_qs %}{{ filter_qs }}&{% endif %}page={{ page_obj.next_page_number }}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50">Next →</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const selectAllPage = document.getElementById("select-all-page");
+  const checkboxes = () => Array.from(document.querySelectorAll(".row-checkbox"));
+  const toolbar = document.getElementById("bulk-toolbar");
+  const countEl = document.getElementById("bulk-count");
+  const matchInput = document.getElementById("bulk-select-all-matching");
+  const matchBtn = document.getElementById("select-all-matching-btn");
+  const clearMatchBtn = document.getElementById("clear-matching-btn");
+  const form = document.getElementById("bulk-action-form");
+  const actionInput = document.getElementById("bulk-action-input");
+  const idsContainer = document.getElementById("bulk-selected-ids");
+  const totalCount = {{ total_count }};
+
+  function updateToolbar() {
+    const boxes = checkboxes();
+    const checked = boxes.filter((b) => b.checked);
+    const allMatching = matchInput.value === "1";
+    const displayCount = allMatching ? totalCount : checked.length;
+    countEl.textContent = displayCount;
+    toolbar.classList.toggle("hidden", displayCount === 0);
+    if (selectAllPage) {
+      selectAllPage.checked = boxes.length > 0 && checked.length === boxes.length;
+      selectAllPage.indeterminate = checked.length > 0 && checked.length < boxes.length;
+    }
+    if (matchBtn && clearMatchBtn) {
+      matchBtn.classList.toggle("hidden", allMatching || checked.length < boxes.length);
+      clearMatchBtn.classList.toggle("hidden", !allMatching);
+    }
+  }
+
+  if (selectAllPage) {
+    selectAllPage.addEventListener("change", () => {
+      checkboxes().forEach((b) => { b.checked = selectAllPage.checked; });
+      if (!selectAllPage.checked) matchInput.value = "0";
+      updateToolbar();
+    });
+  }
+
+  document.addEventListener("change", (e) => {
+    if (e.target.classList.contains("row-checkbox")) {
+      if (!e.target.checked) matchInput.value = "0";
+      updateToolbar();
+    }
+  });
+
+  if (matchBtn) {
+    matchBtn.addEventListener("click", () => {
+      matchInput.value = "1";
+      updateToolbar();
+    });
+  }
+  if (clearMatchBtn) {
+    clearMatchBtn.addEventListener("click", () => {
+      matchInput.value = "0";
+      checkboxes().forEach((b) => { b.checked = false; });
+      updateToolbar();
+    });
+  }
+
+  document.querySelectorAll("[data-bulk-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const action = btn.getAttribute("data-bulk-action");
+      const allMatching = matchInput.value === "1";
+      const ids = checkboxes().filter((b) => b.checked).map((b) => b.value);
+      const count = allMatching ? totalCount : ids.length;
+      if (count === 0) return;
+
+      if (action === "delete" && !confirm(`Delete ${count} selected document(s)? This cannot be undone.`)) return;
+      if (action === "send_email" && !confirm(`Send email (via Brevo) for ${count} selected document(s)?`)) return;
+
+      actionInput.value = action;
+      idsContainer.innerHTML = "";
+      if (!allMatching) {
+        ids.forEach((id) => {
+          const inp = document.createElement("input");
+          inp.type = "hidden";
+          inp.name = "selected_ids";
+          inp.value = id;
+          idsContainer.appendChild(inp);
+        });
+      }
+      form.submit();
+    });
+  });
+});
+</script>
+{% endblock %}

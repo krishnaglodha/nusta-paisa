@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl border border-slate-200 rounded-xl p-6">
+  <form method="post" class="grid md:grid-cols-2 gap-4 text-sm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="md:col-span-2 text-red-600">{{ form.non_field_errors }}</div>{% endif %}
+    <div><label class="block font-medium mb-1">Account Label *</label>{{ form.label }}{% for e in form.label.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}</div>
+    <div><label class="block font-medium mb-1">Currency (optional)</label>{{ form.currency }}</div>
+    <div><label class="block font-medium mb-1">Bank Name *</label>{{ form.bank_name }}{% for e in form.bank_name.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}</div>
+    <div><label class="block font-medium mb-1">Account Holder Name *</label>{{ form.account_holder_name }}{% for e in form.account_holder_name.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}</div>
+    <div><label class="block font-medium mb-1">Account Number *</label>{{ form.account_number }}{% for e in form.account_number.errors %}<p class="text-xs text-red-600 mt-1">{{ e }}</p>{% endfor %}</div>
+    <div><label class="block font-medium mb-1">IFSC Code</label>{{ form.ifsc_code }}</div>
+    <div><label class="block font-medium mb-1">Branch</label>{{ form.branch }}</div>
+    <div><label class="block font-medium mb-1">SWIFT Code</label>{{ form.swift_code }}</div>
+    <div><label class="block font-medium mb-1">IBAN</label>{{ form.iban }}</div>
+    <div><label class="block font-medium mb-1">UPI ID</label>{{ form.upi_id }}</div>
+    <div class="md:col-span-2 flex flex-wrap items-center gap-6">
+      <label class="inline-flex items-center gap-2">{{ form.is_default }} Set as Default Account</label>
+      <label class="inline-flex items-center gap-2">{{ form.is_active }} Active</label>
+    </div>
+    <div class="md:col-span-2 flex gap-3 pt-3 border-t border-slate-200">
+      <button type="submit" class="px-5 py-2 rounded-lg font-medium btn-primary">Save Bank Account</button>
+      <a href="/settings/?tab=bank" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

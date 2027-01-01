@@ -1,0 +1,136 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}nusta-paisa{% endblock %} | {{ company_settings.company_name|default:"Rotten Grapes Private Limited" }}</title>
+  <link rel="icon" type="image/png" href="{% if company_settings.logo %}{{ company_settings.logo.url }}{% else %}{% static 'image/rottengrapes_logo.png' %}{% endif %}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intro.js@7.2.0/minified/introjs.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/intro.js@7.2.0/minified/intro.min.js" defer></script>
+  <script src="{% static 'js/app.js' %}?v=2" defer></script>
+  <script src="{% static 'js/shortcuts.js' %}?v=2" defer></script>
+  <script src="{% static 'js/tour.js' %}?v=1" defer></script>
+</head>
+<body class="bg-white text-slate-900 min-h-screen antialiased" data-tour-app="{{ request.resolver_match.app_name|default:'' }}" data-tour-page="{{ request.resolver_match.url_name|default:'' }}">
+  <div class="flex min-h-screen">
+    <!-- Mobile backdrop -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Desktop collapsible vertical sidebar -->
+    <aside class="sidebar-desktop hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen transition-all duration-200 z-20">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">
+        <a href="{% url 'core:dashboard' %}" class="flex items-center gap-2.5 overflow-hidden">
+          {% if company_settings.logo %}
+            <img src="{{ company_settings.logo.url }}" alt="{{ company_settings.company_name }}" class="h-8 w-8 rounded object-contain shrink-0">
+          {% else %}
+            <img src="{% static 'image/rottengrapes_logo.png' %}" alt="{{ company_settings.company_name|default:'Rotten Grapes Private Limited' }}" class="h-8 w-8 rounded object-contain shrink-0">
+          {% endif %}
+          <span class="brand-text font-bold text-sm tracking-tight text-slate-900 whitespace-nowrap truncate max-w-[140px]">{{ company_settings.company_name|default:"Rotten Grapes" }}</span>
+        </a>
+        <button id="sidebar-collapse-btn" type="button" title="Toggle sidebar" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+        {% include "components/sidebar_links.html" %}
+      </nav>
+
+      <div class="p-3 border-t border-slate-200">
+        <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50">
+          <div class="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0" style="background-color:#CBC42B; color:#0f172a;">
+            {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+          </div>
+          <div class="user-meta min-w-0">
+            <div class="text-sm font-medium text-slate-900 truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
+            <div class="text-xs text-slate-500 truncate">{{ request.user.get_role_display }}</div>
+          </div>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Mobile off-canvas sidebar -->
+    <aside id="mobile-sidebar" class="fixed inset-y-0 left-0 w-72 bg-white border-r border-slate-200 z-40 transform -translate-x-full transition-transform duration-200 flex flex-col lg:hidden">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">
+        <div class="flex items-center gap-2 min-w-0">
+          {% if company_settings.logo %}
+            <img src="{{ company_settings.logo.url }}" alt="{{ company_settings.company_name }}" class="h-7 w-7 rounded object-contain shrink-0">
+          {% else %}
+            <img src="{% static 'image/rottengrapes_logo.png' %}" alt="Rotten Grapes Private Limited" class="h-7 w-7 rounded object-contain shrink-0">
+          {% endif %}
+          <span class="font-bold text-sm text-slate-900 truncate">{{ company_settings.company_name|default:"Rotten Grapes" }}</span>
+        </div>
+        <button id="mobile-close-btn" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+        {% include "components/sidebar_links.html" %}
+      </nav>
+    </aside>
+
+    <!-- Main column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Topbar -->
+      <header class="h-16 border-b border-slate-200 bg-white sticky top-0 z-10 px-4 lg:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h1 class="text-lg font-semibold text-slate-900 truncate">{% block page_title %}Home{% endblock %}</h1>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="open-cmd-palette-btn" type="button" title="Quick jump (⌘K)" class="hidden sm:inline-flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:border-[#39C5C7] hover:text-slate-900 cursor-pointer">
+            <span>Quick Jump</span>
+            <kbd class="font-mono text-[10px] px-1 py-0.5 rounded bg-slate-100 border border-slate-200">⌘K</kbd>
+          </button>
+          <button id="open-shortcuts-help-btn" type="button" title="Keyboard shortcuts (?)" class="hidden md:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 text-xs font-mono text-slate-500 hover:border-[#39C5C7] hover:text-slate-900 cursor-pointer">?</button>
+          <button id="open-page-tour-btn" type="button" title="Page guide (Intro.js)" aria-label="Start page guide" class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[#39C5C7]/60 bg-[#39C5C7]/10 text-[#177e80] hover:bg-[#39C5C7] hover:text-white transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </button>
+          <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border border-[#CBC42B] bg-[#CBC42B]/15 text-slate-800">
+            {{ request.user.get_role_display }}
+          </span>
+          <a href="{% url 'accounts:token_list' %}" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:border-[#39C5C7] hover:text-slate-900 hidden md:inline-flex">
+            MCP Tokens
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+              Logout
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <!-- Flash messages -->
+      {% if messages %}
+      <div class="px-4 lg:px-6 pt-4 space-y-2">
+        {% for message in messages %}
+          <div class="rounded-lg border px-4 py-2.5 text-sm flex items-center justify-between
+            {% if message.tags == 'success' %}border-[#39C5C7] bg-[#39C5C7]/10 text-slate-900
+            {% elif message.tags == 'error' %}border-red-300 bg-red-50 text-red-800
+            {% elif message.tags == 'warning' %}border-[#CBC42B] bg-[#CBC42B]/15 text-slate-900
+            {% else %}border-slate-200 bg-slate-50 text-slate-700{% endif %}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Content -->
+      <main class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% include "components/shortcuts_modal.html" %}
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

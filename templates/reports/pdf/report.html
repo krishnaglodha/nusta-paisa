@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  body { font-family: "DejaVu Sans", "Noto Sans", sans-serif; font-size: 9px; color: #1e293b; }
+  h1 { color: {{ company.primary_color }}; font-size: 16px; margin: 0 0 4px 0; }
+  h2 { font-size: 11px; margin: 14px 0 6px 0; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  th { background: {{ company.primary_color }}; color: #fff; padding: 5px 6px; text-align: left; font-size: 8px; }
+  td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; }
+</style>
+</head>
+<body>
+  <h1>{{ company.company_name }} — {{ report.report }}</h1>
+  <div style="color:#64748b; margin-bottom:10px;">Period: {{ report.start_date }} to {{ report.end_date }}</div>
+  {% for title, headers, rows in sections %}
+    <h2>{{ title }}</h2>
+    <table>
+      <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% empty %}<tr><td colspan="{{ headers|length }}">No records.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+</body>
+</html>

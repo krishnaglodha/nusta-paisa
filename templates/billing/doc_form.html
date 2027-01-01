@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post" class="space-y-6">
+  {% csrf_token %}
+
+  <div class="border border-slate-200 rounded-xl p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="font-semibold text-slate-900">Document Details</h2>
+      <span id="tax-type-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#39C5C7]/15 text-[#177e80]">
+        {% if doc %}{{ doc.get_tax_type_display }} • {{ doc.place_of_supply }}{% else %}Select a client to auto-detect GST{% endif %}
+      </span>
+    </div>
+
+    {% if form.non_field_errors %}<div class="text-sm text-red-600">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <div><label class="block text-sm font-medium mb-1">Client</label>{{ form.client }}</div>
+      <div><label class="block text-sm font-medium mb-1">Currency</label>{{ form.currency }}</div>
+      <div><label class="block text-sm font-medium mb-1">Exchange Rate (1 Unit → INR)</label>{{ form.exchange_rate_to_inr }}</div>
+      <div><label class="block text-sm font-medium mb-1">Issue Date</label>{{ form.issue_date }}</div>
+      {% if doc_kind == 'quotation' %}
+        <div><label class="block text-sm font-medium mb-1">Valid Until</label>{{ form.valid_until }}</div>
+      {% else %}
+        <div><label class="block text-sm font-medium mb-1">Due Date</label>{{ form.due_date }}</div>
+      {% endif %}
+      <div><label class="block text-sm font-medium mb-1">Status</label>{{ form.status }}</div>
+      {% if doc_kind == 'invoice' %}
+      <div><label class="block text-sm font-medium mb-1">Expected TDS Rate (%)</label>{{ form.tds_rate }}</div>
+      {% endif %}
+      <div><label class="block text-sm font-medium mb-1">Discount Amount</label>{{ form.discount_amount }}</div>
+      <div><label class="block text-sm font-medium mb-1">Bank Account (for PDF)</label>{{ form.bank_account }}</div>
+    </div>
+  </div>
+
+  <!-- Line Items -->
+  <div class="border border-slate-200 rounded-xl overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+      <h2 class="font-semibold text-slate-900">Line Items</h2>
+      <button id="add-line-item-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium btn-accent">+ Add Row</button>
+    </div>
+    {{ formset.management_form }}
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 text-left">
+          <tr>
+            <th class="px-3 py-2.5 min-w-[340px]">Description</th>
+            <th class="px-3 py-2.5 w-28">HSN/SAC</th>
+            <th class="px-3 py-2.5 w-24">Qty</th>
+            <th class="px-3 py-2.5 w-24">Unit</th>
+            <th class="px-3 py-2.5 w-32">Unit Price</th>
+            <th class="px-3 py-2.5 w-24">GST %</th>
+            <th class="px-3 py-2.5 w-32 text-right">Line Total</th>
+            <th class="px-3 py-2.5 w-16 text-center">Del</th>
+          </tr>
+        </thead>
+        <tbody id="line-items-body" class="divide-y divide-slate-100">
+          {% for item_form in formset %}
+          <tr class="item-row">
+            {{ item_form.id }}
+            <td class="px-2 py-2">{{ item_form.description }}</td>
+            <td class="px-2 py-2">{{ item_form.hsn_sac }}</td>
+            <td class="px-2 py-2">{{ item_form.quantity }}</td>
+            <td class="px-2 py-2">{{ item_form.unit }}</td>
+            <td class="px-2 py-2">{{ item_form.unit_price }}</td>
+            <td class="px-2 py-2">{{ item_form.gst_rate }}</td>
+            <td class="px-3 py-2 text-right font-medium line-total-cell">0.00</td>
+            <td class="px-2 py-2 text-center">{% if item_form.DELETE %}{{ item_form.DELETE }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if doc_kind == 'invoice' %}
+  <!-- Inline Recurring Invoice Configuration -->
+  <div class="border border-[#39C5C7]/50 bg-[#39C5C7]/5 rounded-xl p-6 space-y-4">
+    <label class="flex items-center gap-2.5 cursor-pointer">
+      {{ form.make_recurring }}
+      <span class="font-semibold text-slate-900">Make this a Recurring Invoice</span>
+      <span class="text-xs text-slate-500">— auto-generate as Draft or email directly on your chosen schedule</span>
+    </label>
+    <div id="recurring-panel" class="grid md:grid-cols-3 gap-4 pt-2 border-t border-[#39C5C7]/25 hidden">
+      <div><label class="block text-sm font-medium mb-1">Frequency</label>{{ form.rec_frequency }}</div>
+      <div id="custom-interval-wrap" class="hidden"><label class="block text-sm font-medium mb-1">Interval (Days)</label>{{ form.rec_interval_days }}</div>
+      <div><label class="block text-sm font-medium mb-1">First / Next Run Date</label>{{ form.rec_next_run_date }}</div>
+      <div><label class="block text-sm font-medium mb-1">Action on Trigger</label>{{ form.rec_delivery_mode }}</div>
+      <div><label class="block text-sm font-medium mb-1">End Date (optional)</label>{{ form.rec_end_date }}</div>
+      <div><label class="block text-sm font-medium mb-1">Max Occurrences (optional)</label>{{ form.rec_max_occurrences }}</div>
+      <div class="md:col-span-3 flex items-center gap-2 text-sm">
+        {{ form.rec_refresh_fx_rate }}
+        <label>Auto-refresh FX rate from ExchangeRate-API on each generated invoice</label>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Notes & Live Totals -->
+  <div class="grid lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 border border-slate-200 rounded-xl p-6 space-y-4">
+      <div><label class="block text-sm font-medium mb-1">Notes</label>{{ form.notes }}</div>
+      <div><label class="block text-sm font-medium mb-1">Terms &amp; Conditions</label>{{ form.terms }}</div>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-6 space-y-2 text-sm bg-slate-50/50">
+      <div class="flex justify-between"><span class="text-slate-600">Subtotal</span><span id="sum-subtotal" class="font-medium">₹0.00</span></div>
+      <div class="flex justify-between"><span class="text-slate-600">Taxable Total</span><span id="sum-taxable" class="font-medium">₹0.00</span></div>
+      <div class="flex justify-between"><span class="text-slate-600">CGST</span><span id="sum-cgst">₹0.00</span></div>
+      <div class="flex justify-between"><span class="text-slate-600">SGST</span><span id="sum-sgst">₹0.00</span></div>
+      <div class="flex justify-between"><span class="text-slate-600">IGST</span><span id="sum-igst">₹0.00</span></div>
+      <div class="pt-2 border-t border-slate-200 flex justify-between text-base font-bold text-slate-900">
+        <span>Grand Total</span><span id="sum-grand">₹0.00</span>
+      </div>
+      <div class="flex justify-between text-xs text-slate-500"><span>INR Equivalent</span><span id="sum-grand-inr">₹0.00</span></div>
+      {% if doc_kind == 'invoice' %}
+      <div class="pt-2 border-t border-slate-200 flex justify-between text-xs text-slate-600"><span>Expected TDS</span><span id="sum-tds">₹0.00</span></div>
+      <div class="flex justify-between text-sm font-semibold text-[#177e80]"><span>Net Receivable</span><span id="sum-net">₹0.00</span></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="flex items-center gap-3">
+    <button type="submit" class="px-6 py-2.5 rounded-lg text-sm font-medium btn-primary">Save {{ doc_kind|title }}</button>
+    <a href="{% url list_url_name %}" class="px-4 py-2.5 rounded-lg text-sm border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</a>
+  </div>
+</form>
+
+<template id="empty-item-template">
+  <tr class="item-row">
+    {{ formset.empty_form.id }}
+    <td class="px-2 py-2">{{ formset.empty_form.description }}</td>
+    <td class="px-2 py-2">{{ formset.empty_form.hsn_sac }}</td>
+    <td class="px-2 py-2">{{ formset.empty_form.quantity }}</td>
+    <td class="px-2 py-2">{{ formset.empty_form.unit }}</td>
+    <td class="px-2 py-2">{{ formset.empty_form.unit_price }}</td>
+    <td class="px-2 py-2">{{ formset.empty_form.gst_rate }}</td>
+    <td class="px-3 py-2 text-right font-medium line-total-cell">0.00</td>
+    <td class="px-2 py-2 text-center">{{ formset.empty_form.DELETE }}</td>
+  </tr>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script>
+  window.CLIENT_META = {{ client_meta_json|safe }};
+  window.CURRENCY_META = {{ currency_meta_json|safe }};
+  window.INITIAL_TAX_TYPE = "{{ doc.tax_type|default:'CGST_SGST' }}";
+
+  (function () {
+    const editors = [];
+    function attachQuill(textarea) {
+      if (!textarea || textarea.dataset.rtInit === "1" || typeof Quill === "undefined") return;
+      textarea.dataset.rtInit = "1";
+      const wrap = document.createElement("div");
+      wrap.className = "rt-editor-wrap";
+      const editorEl = document.createElement("div");
+      wrap.appendChild(editorEl);
+      textarea.parentNode.insertBefore(wrap, textarea);
+      textarea.classList.add("hidden");
+
+      const quill = new Quill(editorEl, {
+        theme: "snow",
+        placeholder: "Describe service, milestones, or scope...",
+        modules: {
+          toolbar: [
+            ["bold", "italic", "underline"],
+            [{ list: "ordered" }, { list: "bullet" }],
+            ["link", "clean"],
+          ],
+        },
+      });
+
+      const initial = textarea.value || "";
+      if (initial) {
+        if (/<[a-z][\s\S]*>/i.test(initial)) {
+          quill.clipboard.dangerouslyPasteHTML(initial);
+        } else {
+          quill.setText(initial);
+        }
+      }
+
+      const sync = () => {
+        const html = quill.root.innerHTML;
+        textarea.value = html === "<p><br></p>" ? "" : html;
+      };
+      quill.on("text-change", sync);
+      editors.push(sync);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const body = document.getElementById("line-items-body");
+      if (!body) return;
+      body.querySelectorAll("textarea.rt-source").forEach(attachQuill);
+      const addBtn = document.getElementById("add-line-item-btn");
+      if (addBtn) {
+        addBtn.addEventListener("click", () => {
+          setTimeout(() => body.querySelectorAll("textarea.rt-source").forEach(attachQuill), 0);
+        });
+      }
+      const form = body.closest("form");
+      if (form) {
+        form.addEventListener("submit", () => editors.forEach((fn) => fn()));
+      }
+    });
+  })();
+</script>
+{% endblock %}

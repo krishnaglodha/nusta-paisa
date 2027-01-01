@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}{{ dashboard.name }}{% endblock %}
+{% block page_title %}{{ dashboard.name }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <div>
+    {% if dashboard.description %}<p class="text-sm text-slate-500">{{ dashboard.description }}</p>{% endif %}
+    <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+      <a href="{% url 'dashboards:list' %}" class="text-[#177e80] hover:underline">← All Dashboards</a>
+      <span>·</span>
+      <span>Amounts grouped separately per currency</span>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+      <input type="date" name="date_from" value="{{ date_from }}" title="Override Date From" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+      <span class="text-slate-400">to</span>
+      <input type="date" name="date_to" value="{{ date_to }}" title="Override Date To" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white">
+      <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Filter</button>
+      {% if date_from or date_to %}<a href="{% url 'dashboards:detail' dashboard.pk %}" class="text-slate-500 hover:underline">Clear</a>{% endif %}
+    </form>
+    <a href="{% url 'dashboards:edit' dashboard.pk %}" title="Dashboard Settings" aria-label="Dashboard Settings" class="icon-btn border border-slate-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></a>
+    <a href="{% url 'dashboards:widget_create' dashboard.pk %}" title="Add Widget" aria-label="Add Widget" class="inline-flex items-center justify-center w-8 h-8 rounded-lg btn-primary"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></a>
+  </div>
+</div>
+
+{% if rendered_widgets %}
+<div class="grid grid-cols-1 lg:grid-cols-6 gap-5">
+  {% for rw in rendered_widgets %}
+  {% with w=rw.widget d=rw.data %}
+  <div class="border border-slate-200 rounded-xl bg-white p-5 flex flex-col relative overflow-hidden
+    {% if w.width == '1/3' %}lg:col-span-2{% elif w.width == 'full' %}lg:col-span-6{% else %}lg:col-span-3{% endif %}">
+    <div class="absolute inset-x-0 top-0 h-1" style="background-color:{% if w.widget_type == 'PROFIT' or w.data_source == 'PROFIT' %}#CBC42B{% else %}#39C5C7{% endif %};"></div>
+
+    <!-- Widget Header -->
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <h3 class="font-semibold text-sm text-slate-900">{{ w.title }}</h3>
+        <div class="text-[11px] text-slate-400">
+          {{ w.get_data_source_display }}
+          {% if w.currency_mode == 'NON_INR' %} · International (≠ INR){% elif w.currency_mode == 'INR_ONLY' %} · INR Only{% endif %}
+        </div>
+      </div>
+      <div class="flex items-center gap-0.5 shrink-0">
+        {% if d.kind == 'table' or d.kind == 'profit' or d.kind == 'chart' %}
+        <a href="{% url 'dashboards:widget_export_csv' dashboard.pk w.pk %}?{{ request.GET.urlencode }}" title="Export CSV" aria-label="Export CSV" class="icon-btn icon-btn-sm icon-btn-teal">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        </a>
+        {% endif %}
+        <form method="post" action="{% url 'dashboards:widget_move' dashboard.pk w.pk 'up' %}" class="inline">{% csrf_token %}<button type="submit" title="Move up" aria-label="Move up" class="icon-btn icon-btn-sm"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg></button></form>
+        <form method="post" action="{% url 'dashboards:widget_move' dashboard.pk w.pk 'down' %}" class="inline">{% csrf_token %}<button type="submit" title="Move down" aria-label="Move down" class="icon-btn icon-btn-sm"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button></form>
+        <a href="{% url 'dashboards:widget_edit' dashboard.pk w.pk %}" title="Edit Widget" aria-label="Edit Widget" class="icon-btn icon-btn-sm"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+        <form method="post" action="{% url 'dashboards:widget_delete' dashboard.pk w.pk %}" class="inline" onsubmit="return confirm('Remove widget {{ w.title|escapejs }}?');">{% csrf_token %}<button type="submit" title="Delete Widget" aria-label="Delete Widget" class="icon-btn icon-btn-sm icon-btn-danger"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></form>
+      </div>
+    </div>
+
+    <!-- Body by Widget Kind -->
+    {% if d.kind == 'forbidden' %}
+      <p class="text-xs text-red-600">{{ d.message }}</p>
+
+    {% elif d.kind == 'kpi' %}
+      {% if d.is_count %}
+        <div class="text-3xl font-bold text-slate-900">{{ d.primary }}</div>
+        {% if d.breakdown %}
+        <div class="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
+          {% for b in d.breakdown %}<span class="px-2 py-0.5 rounded bg-slate-100">{{ b.currency }}: <strong>{{ b.value }}</strong></span>{% endfor %}
+        </div>
+        {% endif %}
+      {% else %}
+        <div class="space-y-2">
+          {% for it in d.items %}
+          <div class="flex items-baseline justify-between border-b border-slate-100 pb-1 last:border-0">
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#CBC42B]/20 text-slate-800">{{ it.currency }}</span>
+            <span class="text-2xl font-bold text-slate-900">{{ it.symbol }}{{ it.value }}</span>
+          </div>
+          {% empty %}
+          <div class="text-sm text-slate-400">No matching records.</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+    {% elif d.kind == 'profit' %}
+      <div class="space-y-3 text-sm">
+        {% for row in d.rows %}
+        <div class="rounded-lg border border-slate-200 p-3 bg-slate-50/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#CBC42B]/25 text-slate-900">{{ row.currency }}</span>
+            <span class="text-xl font-bold {% if row.is_negative %}text-red-600{% else %}text-emerald-700{% endif %}">
+              {{ row.symbol }}{{ row.profit }}
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600">
+            <div>Invoiced<br><strong class="text-slate-900">{{ row.symbol }}{{ row.invoiced }}</strong></div>
+            <div>Received<br><strong class="text-emerald-700">{{ row.symbol }}{{ row.received }}</strong></div>
+            <div>Expense<br><strong class="text-red-600">{{ row.symbol }}{{ row.expense }}</strong></div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-xs text-slate-400">No matching invoices or vendor expenses found.</p>
+        {% endfor %}
+      </div>
+
+    {% elif d.kind == 'chart' %}
+      {% if d.labels %}
+        <div class="h-64 relative"><canvas id="chart-w-{{ w.pk }}"></canvas></div>
+      {% else %}
+        <div class="h-40 flex items-center justify-center text-xs text-slate-400">No data matches the selected filters.</div>
+      {% endif %}
+
+    {% elif d.kind == 'table' %}
+      <div class="overflow-x-auto border border-slate-100 rounded-lg">
+        <table class="min-w-full divide-y divide-slate-100 text-xs">
+          <thead class="bg-slate-50 text-left text-slate-500">
+            <tr>{% for h in d.headers %}<th class="px-3 py-2">{{ h }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in d.rows %}
+            <tr class="hover:bg-slate-50">{% for cell in row %}<td class="px-3 py-2 whitespace-nowrap">{{ cell }}</td>{% endfor %}</tr>
+            {% empty %}
+            <tr><td colspan="{{ d.headers|length }}" class="px-3 py-6 text-center text-slate-400">No matching records.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-2 text-[11px] text-slate-400">Showing {{ d.rows|length }} of {{ d.total_matching }} matching rows</div>
+    {% endif %}
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+  <h3 class="font-semibold text-slate-900">This dashboard is empty</h3>
+  <p class="text-sm text-slate-500 mt-1">Add KPI cards, Profit cards, Bar/Line/Doughnut charts, or filtered data tables.</p>
+  <a href="{% url 'dashboards:widget_create' dashboard.pk %}" class="mt-4 inline-flex px-4 py-2 rounded-lg text-sm font-medium btn-primary">+ Add First Widget</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof Chart === "undefined") return;
+  {% for rw in rendered_widgets %}
+    {% if rw.data.kind == 'chart' and rw.data.labels %}
+    (function () {
+      const payload = {{ rw.data_json|safe }};
+      const canvas = document.getElementById("chart-w-{{ rw.widget.pk }}");
+      if (!canvas) return;
+      new Chart(canvas, {
+        type: payload.chart_type,
+        data: { labels: payload.labels, datasets: payload.datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: payload.chart_type === "doughnut" ? {} : { y: { beginAtZero: true } }
+        }
+      });
+    })();
+    {% endif %}
+  {% endfor %}
+});
+</script>
+{% endblock %}

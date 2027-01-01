@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}Home{% endblock %}
+{% block page_title %}Home{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8 py-2">
+  <!-- Minimal Welcome Header + Quick Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+      <p class="text-xs font-medium uppercase tracking-wider text-slate-400">{{ today|date:"l, d F Y" }}</p>
+      <h2 class="text-2xl font-semibold text-slate-900 mt-0.5">
+        Welcome, {{ request.user.first_name|default:request.user.username }}
+      </h2>
+    </div>
+    {% if quick_actions %}
+    <div class="flex flex-wrap items-center gap-2">
+      {% for act in quick_actions %}
+        <a href="{% url act.url %}" class="px-4 py-2 rounded-lg text-sm font-medium {% if act.style == 'primary' %}btn-primary{% else %}border border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+          {{ act.label }}
+        </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Quiet KPI Strip -->
+  {% if kpis %}
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for k in kpis %}
+    <div class="border border-slate-200 rounded-xl p-5 bg-white">
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ k.accent }};"></span>
+        <span class="truncate">{{ k.label }}</span>
+      </div>
+      <div class="mt-2.5 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+        {% if k.format == 'inr' %}{{ k.value|inr }}{% else %}{{ k.value }}{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Two clean columns: Recent List + Needs Attention -->
+  <div class="grid lg:grid-cols-3 gap-6">
+    <!-- Recent Items -->
+    <div class="lg:col-span-2 border border-slate-200 rounded-xl bg-white overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-900">{{ recent_title }}</h3>
+        {% if recent_all_url %}
+          <a href="{% url recent_all_url %}" class="text-xs font-medium text-[#177e80] hover:underline">View all →</a>
+        {% endif %}
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for item in recent_items %}
+        <a href="{{ item.url }}" class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition">
+          <div class="min-w-0">
+            <div class="text-sm font-medium text-slate-900 truncate">{{ item.title }}</div>
+            <div class="text-xs text-slate-400 mt-0.5">{{ item.meta }}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-sm font-semibold text-slate-900">{{ item.amount|money:item.symbol }}</div>
+            <span class="inline-block text-[10px] px-2 py-0.5 rounded-full mt-0.5
+              {% if item.status_code == 'PAID' or item.status_code == 'ACCEPTED' %}bg-emerald-50 text-emerald-700
+              {% elif item.status_code == 'OVERDUE' %}bg-red-50 text-red-700
+              {% else %}bg-slate-100 text-slate-600{% endif %}">
+              {{ item.status }}
+            </span>
+          </div>
+        </a>
+        {% empty %}
+        <div class="px-5 py-10 text-center text-sm text-slate-400">Nothing recent to show yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Needs Attention + Dashboards shortcut -->
+    <div class="space-y-4">
+      <div class="border border-slate-200 rounded-xl bg-white p-5">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3">Needs Attention</h3>
+        {% if attention %}
+        <ul class="space-y-2.5 text-sm">
+          {% for a in attention %}
+          <li>
+            <a href="{{ a.url }}" class="flex items-center justify-between gap-2 py-1.5 px-2.5 -mx-2.5 rounded-lg hover:bg-slate-50 transition">
+              <span class="flex items-center gap-2 text-slate-700 text-xs">
+                <span class="w-2 h-2 rounded-full shrink-0
+                  {% if a.tone == 'red' %}bg-red-500
+                  {% elif a.tone == 'gold' %}bg-[#CBC42B]
+                  {% elif a.tone == 'teal' %}bg-[#39C5C7]
+                  {% else %}bg-slate-400{% endif %}"></span>
+                {{ a.label }}
+              </span>
+              <span class="text-slate-300 text-xs">→</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-xs text-slate-400">All caught up. Nothing urgent right now.</p>
+        {% endif %}
+      </div>
+
+      <a href="{% url 'dashboards:list' %}" class="block border border-slate-200 rounded-xl p-5 bg-slate-50/50 hover:border-[#39C5C7] transition">
+        <div class="text-sm font-semibold text-slate-900">Custom Dashboards →</div>
+        <p class="text-xs text-slate-500 mt-1">Charts, client P&amp;L, and multi-currency breakdowns live here.</p>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

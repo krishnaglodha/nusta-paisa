@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block page_title %}Access Denied{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto my-16 text-center bg-white border border-slate-200 rounded-2xl p-8">
+  <div class="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-4" style="background-color:#CBC42B22;">
+    <span class="text-2xl font-bold" style="color:#8f8917;">403</span>
+  </div>
+  <h2 class="text-xl font-semibold text-slate-900">Permission Required</h2>
+  <p class="text-sm text-slate-500 mt-2">
+    Your role (<strong>{{ request.user.get_role_display }}</strong>) does not have permission to access this module.
+  </p>
+  <a href="{% url 'core:dashboard' %}" class="mt-6 inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium btn-primary">
+    Back to Home
+  </a>
+</div>
+{% endblock %}

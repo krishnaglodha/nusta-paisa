@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load nusta_tags %}
+{% block title %}{{ doc.number }}{% endblock %}
+{% block page_title %}{{ doc_title }} — {{ doc.number }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#CBC42B]/25 text-slate-900">{{ doc.get_status_display }}</span>
+    <span class="px-3 py-1 rounded-full text-xs bg-[#39C5C7]/15 text-[#177e80] font-medium">{{ doc.get_tax_type_display }}</span>
+    {% if doc.status == 'CONVERTED' %}
+      {% if linked_invoice %}
+      <a href="{% url 'billing:invoice_detail' linked_invoice.pk %}" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white hover:bg-slate-700">→ Invoice {{ linked_invoice.number }}</a>
+      {% elif linked_proforma %}
+      <a href="{% url 'billing:proforma_detail' linked_proforma.pk %}" class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white hover:bg-slate-700">→ Proforma {{ linked_proforma.number }}</a>
+      {% endif %}
+    {% endif %}
+    {% if recurring_schedule and recurring_schedule.status != 'CANCELLED' %}
+    <span class="px-3 py-1 rounded-full text-xs bg-slate-900 text-white font-medium">
+      ↻ Recurring {{ recurring_schedule.get_frequency_display }} · Next: {{ recurring_schedule.next_run_date|date:"d M Y" }}
+    </span>
+    {% endif %}
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if doc_kind == 'invoice' and public_invoice_url %}
+    <button type="button" onclick="navigator.clipboard.writeText('{{ public_invoice_url|escapejs }}'); this.textContent='Copied ✓'; setTimeout(()=>this.textContent='Copy Public Link', 1800);" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-[#39C5C7] text-[#177e80] hover:bg-[#39C5C7]/10 cursor-pointer">Copy Public Link</button>
+    <a href="{{ public_invoice_url }}" target="_blank" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-300 hover:bg-slate-50">Public View ↗</a>
+    {% endif %}
+    <a href="{% url pdf_url_name doc.pk %}" target="_blank" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-300 hover:bg-slate-50">Download PDF</a>
+    {% if can_write %}
+    <a href="{% url edit_url_name doc.pk %}" title="Edit" aria-label="Edit" class="icon-btn border border-slate-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+    <form method="post" action="{% url delete_url_name doc.pk %}" class="inline" onsubmit="return confirm('Delete {{ doc.number|escapejs }}? This cannot be undone.');">
+      {% csrf_token %}
+      <button type="submit" title="Delete" aria-label="Delete" class="icon-btn icon-btn-danger border border-red-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+    </form>
+    {% endif %}
+    {% if doc_kind == 'quotation' and can_convert_pi %}
+    <form method="post" action="{% url 'billing:quotation_to_proforma' doc.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-lg text-xs font-medium btn-accent">→ Convert to Proforma</button></form>
+    {% endif %}
+    {% if doc_kind == 'quotation' and can_convert_inv %}
+    <form method="post" action="{% url 'billing:quotation_to_invoice' doc.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-lg text-xs font-medium btn-primary">→ Convert to Invoice</button></form>
+    {% endif %}
+    {% if doc_kind == 'proforma' and can_convert_inv %}
+    <form method="post" action="{% url 'billing:proforma_to_invoice' doc.pk %}">{% csrf_token %}<button class="px-3.5 py-2 rounded-lg text-xs font-medium btn-primary">→ Convert to Invoice</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Main summary card -->
+<div class="border border-slate-200 rounded-xl p-6 mb-6">
+  <div class="grid md:grid-cols-3 gap-6 mb-6 text-sm">
+    <div>
+      <div class="text-xs uppercase text-slate-400 mb-1">Billed To</div>
+      <div class="font-semibold text-slate-900">{{ doc.client }}</div>
+      <div class="text-slate-600">{{ doc.client.email }}</div>
+      <div class="text-slate-500 text-xs mt-1">{{ doc.place_of_supply }} {% if doc.client.gstin %}· GSTIN: {{ doc.client.gstin }}{% endif %}</div>
+    </div>
+    <div>
+      <div class="text-xs uppercase text-slate-400 mb-1">Dates &amp; Currency</div>
+      <div>Issue Date: <strong>{{ doc.issue_date|date:"d M Y" }}</strong></div>
+      {% if doc_kind == 'quotation' %}<div>Valid Until: <strong>{{ doc.valid_until|date:"d M Y" }}</strong></div>
+      {% else %}<div>Due Date: <strong>{{ doc.due_date|date:"d M Y" }}</strong></div>{% endif %}
+      <div>Currency: <strong>{{ doc.currency.code }}</strong> (FX: ₹{{ doc.exchange_rate_to_inr }})</div>
+    </div>
+    <div class="md:text-right">
+      <div class="text-xs uppercase text-slate-400 mb-1">Grand Total</div>
+      <div class="text-2xl font-bold text-slate-900">{{ doc.grand_total|money:doc.currency.symbol }}</div>
+      <div class="text-xs text-slate-500">INR Equivalent: {{ doc.grand_total_inr|inr }}</div>
+      {% if doc_kind == 'invoice' %}
+      <div class="mt-2 text-xs">
+        Paid: <strong class="text-emerald-700">{{ doc.amount_paid|money:doc.currency.symbol }}</strong> ·
+        TDS: <strong>{{ doc.tds_deducted|money:doc.currency.symbol }}</strong> ·
+        Due: <strong class="text-slate-900">{{ doc.balance_due|money:doc.currency.symbol }}</strong>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="overflow-x-auto border border-slate-200 rounded-lg">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-xs uppercase text-slate-500 text-left">
+        <tr>
+          <th class="px-4 py-2.5">Description</th>
+          <th class="px-4 py-2.5">HSN/SAC</th>
+          <th class="px-4 py-2.5 text-right">Qty</th>
+          <th class="px-4 py-2.5 text-right">Rate</th>
+          <th class="px-4 py-2.5 text-right">Tax</th>
+          <th class="px-4 py-2.5 text-right">Line Total</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for item in doc.items.all %}
+        <tr>
+          <td class="px-4 py-2.5 rt-content">{{ item.description|rich_text }}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">{{ item.hsn_sac }}</td>
+          <td class="px-4 py-2.5 text-right">{{ item.quantity }} {{ item.unit }}</td>
+          <td class="px-4 py-2.5 text-right">{{ item.unit_price|money:doc.currency.symbol }}</td>
+          <td class="px-4 py-2.5 text-right text-xs text-slate-500">
+            {% if doc.tax_type == 'EXPORT_ZERO' %}0% (LUT)
+            {% elif doc.tax_type == 'CGST_SGST' %}C {{ item.cgst_rate }}% + S {{ item.sgst_rate }}%
+            {% else %}IGST {{ item.igst_rate }}%{% endif %}
+          </td>
+          <td class="px-4 py-2.5 text-right font-medium">{{ item.line_total|money:doc.currency.symbol }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-4 flex justify-end">
+    <div class="w-full max-w-xs space-y-1.5 text-sm">
+      <div class="flex justify-between"><span class="text-slate-500">Taxable Value</span><span>{{ doc.taxable_total|money:doc.currency.symbol }}</span></div>
+      {% if doc.cgst_total > 0 %}<div class="flex justify-between"><span class="text-slate-500">CGST</span><span>{{ doc.cgst_total|money:doc.currency.symbol }}</span></div>{% endif %}
+      {% if doc.sgst_total > 0 %}<div class="flex justify-between"><span class="text-slate-500">SGST</span><span>{{ doc.sgst_total|money:doc.currency.symbol }}</span></div>{% endif %}
+      {% if doc.igst_total > 0 %}<div class="flex justify-between"><span class="text-slate-500">IGST</span><span>{{ doc.igst_total|money:doc.currency.symbol }}</span></div>{% endif %}
+      <div class="pt-2 border-t flex justify-between font-bold"><span>Total</span><span>{{ doc.grand_total|money:doc.currency.symbol }}</span></div>
+      <div class="text-[11px] text-slate-500 text-right">{{ doc.grand_total|amount_words:doc.currency.code }}</div>
+    </div>
+  </div>
+
+  {% if doc.notes or doc.terms %}
+  <div class="mt-5 pt-4 border-t border-slate-200 grid md:grid-cols-2 gap-4 text-xs text-slate-600">
+    {% if doc.notes %}<div class="rt-content"><div class="uppercase text-slate-400 font-semibold mb-1">Notes</div>{{ doc.notes|rich_text }}</div>{% endif %}
+    {% if doc.terms %}<div class="rt-content"><div class="uppercase text-slate-400 font-semibold mb-1">Terms</div>{{ doc.terms|rich_text }}</div>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid lg:grid-cols-2 gap-6">
+  {% if doc_kind == 'invoice' and can_record_payment %}
+  <div class="border border-slate-200 rounded-xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-3">Record Payment &amp; TDS</h3>
+    <form method="post" action="{% url 'billing:invoice_payment_add' doc.pk %}" class="grid sm:grid-cols-2 gap-3 text-sm">
+      {% csrf_token %}
+      <div><label class="block text-xs font-medium mb-1">Payment Date</label>{{ payment_form.payment_date }}</div>
+      <div><label class="block text-xs font-medium mb-1">Mode</label>{{ payment_form.payment_mode }}</div>
+      <div><label class="block text-xs font-medium mb-1">Cash Received</label>{{ payment_form.amount_received }}</div>
+      <div><label class="block text-xs font-medium mb-1">TDS Deducted by Client</label>{{ payment_form.tds_deducted }}</div>
+      <div class="sm:col-span-2"><label class="block text-xs font-medium mb-1">Reference / UTR</label>{{ payment_form.reference_number }}</div>
+      <div class="sm:col-span-2"><button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium btn-primary">Record Payment</button></div>
+    </form>
+    {% if payments %}
+    <div class="mt-4 pt-3 border-t divide-y divide-slate-100 text-xs">
+      {% for p in payments %}
+      <div class="py-2 flex justify-between">
+        <span>{{ p.payment_date|date:"d M Y" }} · {{ p.get_payment_mode_display }} {{ p.reference_number }}</span>
+        <span class="font-medium">{{ p.amount_received|money:doc.currency.symbol }} {% if p.tds_deducted > 0 %}(TDS {{ p.tds_deducted|money:doc.currency.symbol }}){% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if can_send %}
+  <div class="border border-slate-200 rounded-xl p-5">
+    <h3 class="font-semibold text-slate-900 mb-3">Send via Email (PDF Attached)</h3>
+    <form method="post" action="{% url send_url_name doc.pk %}" class="space-y-3 text-sm">
+      {% csrf_token %}
+      <div><label class="block text-xs font-medium mb-1">To</label>{{ email_form.to_email }}</div>
+      <div><label class="block text-xs font-medium mb-1">CC</label>{{ email_form.cc_emails }}</div>
+      <div><label class="block text-xs font-medium mb-1">Subject</label>{{ email_form.subject }}</div>
+      <div><label class="block text-xs font-medium mb-1">Message</label>{{ email_form.body }}</div>
+      <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium btn-accent">Queue Email</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
