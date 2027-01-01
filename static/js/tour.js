@@ -292,7 +292,7 @@
       intro: "Invite team members without setting a password — they receive a one-time setup link via Brevo.",
       steps: [
         step('main a[href*="/users/new/"]', "Invite User", "Click + to add a user and send them a password-setup invite email."),
-        step("main table", "User Controls", "Use the email icon to resend an invite or the pencil icon to edit roles and active status."),
+        step("main table", "User Controls", "Use the action icons to resend invites, edit roles, deactivate/activate, or delete users."),
       ],
     },
     "accounts:token_list": {

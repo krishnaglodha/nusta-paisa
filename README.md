@@ -105,25 +105,14 @@ Invoice, GST/TDS compliance, vendor, recurring billing, custom dashboards, and C
    ```bash
    docker compose up --build -d
    ```
-3. Seed initial logins and demo data:
+3. Create your admin login:
    ```bash
-   docker compose exec web python manage.py seed_demo
+   docker compose exec web python manage.py createsuperuser
    ```
-   *(Optional CSV importers: `import_clients_csv` and `import_invoices_csv`.)*
+   *(Optional demo data: `docker compose exec web python manage.py seed_demo --password "<your-password>"`. CSV importers: `import_clients_csv` and `import_invoices_csv`.)*
 4. Open `http://localhost:8000`
 
 For production deployment with hardened HTTPS/security headers, use `docker-compose.prod.yml`.
-
-### Initial Login Credentials (`seed_demo`)
-
-Password for all seeded accounts: **`Nusta@2027`**
-
-| Role | Username | Email |
-|---|---|---|
-| **CEO** (Admin) | `ceo` | `ceo@nustapaisa.local` |
-| **CA** | `ca` | `ca@nustapaisa.local` |
-| **Vendor Manager** | `vendor_mgr` | `vendor@nustapaisa.local` |
-| **Sales** | `sales` | `sales@nustapaisa.local` |
 
 ## Testing & Code Quality
 

@@ -1023,3 +1023,41 @@ def test_payments_received_tab(base_setup):
     assert csv_resp.status_code == 200
     assert b"INV/PAY/PAID" in csv_resp.content
     assert b"INV/PAY/UNPAID" not in csv_resp.content
+
+
+def test_user_deactivate_and_delete(base_setup):
+    client = DjangoClient()
+    ceo = base_setup["ceo"]
+    sales_a = base_setup["sales_a"]  # owns c_intra? Wait: sales_a owns created clients (ProtectedError)
+    temp_user = User.objects.create_user(
+        username="temp_helper", email="temp@example.com", password="StrongPass@2027", role=User.Role.SALES
+    )
+
+    # Non-CEO cannot deactivate or delete users
+    client.force_login(base_setup["ca"])
+    assert client.post(reverse("accounts:user_toggle_active", args=[temp_user.pk])).status_code == 403
+    assert client.post(reverse("accounts:user_delete", args=[temp_user.pk])).status_code == 403
+
+    client.force_login(ceo)
+    # Cannot delete or deactivate self
+    client.post(reverse("accounts:user_toggle_active", args=[ceo.pk]))
+    client.post(reverse("accounts:user_delete", args=[ceo.pk]))
+    ceo.refresh_from_db()
+    assert ceo.is_active is True
+
+    # Toggle deactivate & reactivate
+    client.post(reverse("accounts:user_toggle_active", args=[temp_user.pk]))
+    temp_user.refresh_from_db()
+    assert temp_user.is_active is False
+    client.post(reverse("accounts:user_toggle_active", args=[temp_user.pk]))
+    temp_user.refresh_from_db()
+    assert temp_user.is_active is True
+
+    # Deleting user with NO linked records deletes permanently
+    client.post(reverse("accounts:user_delete", args=[temp_user.pk]))
+    assert not User.objects.filter(pk=temp_user.pk).exists()
+
+    # Deleting user WITH linked records safely deactivates instead of crashing
+    client.post(reverse("accounts:user_delete", args=[sales_a.pk]))
+    sales_a.refresh_from_db()
+    assert sales_a.is_active is False

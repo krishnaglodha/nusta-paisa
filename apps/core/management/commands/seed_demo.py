@@ -1,3 +1,4 @@
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -25,10 +26,19 @@ from apps.vendors.models import Vendor, VendorPayment
 
 
 class Command(BaseCommand):
-    help = "Seed initial login accounts (CEO, CA, Vendor Manager, Sales) and realistic demo data."
+    help = "Seed sample company, currencies, bank accounts, demo data, and optional role users."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--password",
+            type=str,
+            default=os.environ.get("SEED_DEMO_PASSWORD", ""),
+            help="Password for newly created demo users (leave empty for unusable password / invite flow).",
+        )
 
     @transaction.atomic
     def handle(self, *args, **options):
+        seed_password = (options.get("password") or "").strip()
         # 1. Company settings
         company = CompanySettings.load()
         company.company_name = "Rotten Grapes Private Limited"
@@ -54,15 +64,15 @@ class Command(BaseCommand):
         company.secondary_color = "#CBC42B"
         company.save()
 
-        # 2. Initial Login Users (one per role)
+        # 2. Sample Role Users (no hardcoded default password)
         users_spec = [
-            ("ceo", "ceo@nustapaisa.local", "Nusta@2027", User.Role.CEO, "Aarav", "Deshmukh", True),
-            ("ca", "ca@nustapaisa.local", "Nusta@2027", User.Role.CA, "Meera", "Kulkarni", False),
-            ("vendor_mgr", "vendor@nustapaisa.local", "Nusta@2027", User.Role.VENDOR_MANAGER, "Rohan", "Joshi", False),
-            ("sales", "sales@nustapaisa.local", "Nusta@2027", User.Role.SALES, "Priya", "Patil", False),
+            ("ceo", "ceo@nustapaisa.local", User.Role.CEO, "Aarav", "Deshmukh", True),
+            ("ca", "ca@nustapaisa.local", User.Role.CA, "Meera", "Kulkarni", False),
+            ("vendor_mgr", "vendor@nustapaisa.local", User.Role.VENDOR_MANAGER, "Rohan", "Joshi", False),
+            ("sales", "sales@nustapaisa.local", User.Role.SALES, "Priya", "Patil", False),
         ]
         created_users = {}
-        for username, email, password, role, fname, lname, is_super in users_spec:
+        for username, email, role, fname, lname, is_super in users_spec:
             user, created = User.objects.get_or_create(
                 username=username,
                 defaults={
@@ -75,7 +85,10 @@ class Command(BaseCommand):
                 },
             )
             if created:
-                user.set_password(password)
+                if seed_password:
+                    user.set_password(seed_password)
+                else:
+                    user.set_unusable_password()
                 user.save()
                 self.stdout.write(self.style.SUCCESS(f"Created user '{username}' ({role})"))
             created_users[role] = user
@@ -344,11 +357,6 @@ class Command(BaseCommand):
         # 10. Sample Finance Document record notice
         self.stdout.write(
             self.style.SUCCESS(
-                "Seed complete!\n"
-                "Initial logins (password: Nusta@2027):\n"
-                "  CEO:            ceo\n"
-                "  CA:             ca\n"
-                "  Vendor Manager: vendor_mgr\n"
-                "  Sales:          sales"
+                "Seed complete! Use `createsuperuser`, `--password <pw>`, or password-invite links to enable login."
             )
         )
