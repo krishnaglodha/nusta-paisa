@@ -1045,3 +1045,48 @@ def _list_emails(user, args):
         }
         for e in qs[:50]
     ]
+
+
+# ===================== ARCHIVE CLIENT & PAYMENTS RECEIVED =====================
+@register_tool(
+    "archive_client",
+    "Archive a client so it is hidden from the active client list and new document dropdowns.",
+    {"type": "object", "required": ["client_id"], "properties": {"client_id": {"type": "integer"}}},
+    "clients.write",
+)
+def _archive_client(user, args):
+    client = scope_queryset(user, Client.objects.all()).get(pk=args["client_id"])
+    client.is_active = False
+    client.save(update_fields=["is_active"])
+    return _serialize_client(client)
+
+
+@register_tool(
+    "unarchive_client",
+    "Restore an archived client back to the active client list.",
+    {"type": "object", "required": ["client_id"], "properties": {"client_id": {"type": "integer"}}},
+    "clients.write",
+)
+def _unarchive_client(user, args):
+    client = scope_queryset(user, Client.objects.all()).get(pk=args["client_id"])
+    client.is_active = True
+    client.save(update_fields=["is_active"])
+    return _serialize_client(client)
+
+
+@register_tool(
+    "list_payments_received",
+    "List invoices for which cash payment or TDS has been received.",
+    {"type": "object", "properties": {"limit": {"type": "integer"}}},
+    "invoices.view",
+)
+def _list_payments_received(user, args):
+    from django.db.models import Q
+
+    limit = min(int(args.get("limit") or 50), 200)
+    qs = (
+        Invoice.objects.select_related("client", "currency")
+        .filter(Q(amount_paid__gt=0) | Q(tds_deducted__gt=0))
+        .order_by("-issue_date")[:limit]
+    )
+    return [_serialize_doc(inv) for inv in qs]

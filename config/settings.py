@@ -234,6 +234,13 @@ CELERY_BEAT_SCHEDULE = {
 # Outgoing email uses Brevo Transactional Email API (BREVO_API_KEY in .env)
 DEFAULT_FROM_EMAIL = "billing@nustapaisa.local"
 
+# Remote MCP Server & OAuth 2.1 (PKCE S256) settings
+MCP_PROTOCOL_VERSION = "2025-03-26"
+MCP_STATIC_TOKEN = env("MCP_STATIC_TOKEN", default="")
+MCP_OAUTH_ACCESS_TOKEN_TTL = env.int("MCP_OAUTH_ACCESS_TOKEN_TTL", default=3600)
+MCP_OAUTH_REFRESH_TOKEN_TTL = env.int("MCP_OAUTH_REFRESH_TOKEN_TTL", default=30 * 24 * 3600)
+MCP_OAUTH_CODE_TTL = env.int("MCP_OAUTH_CODE_TTL", default=300)
+
 # Messages mapped for Tailwind alerts
 MESSAGE_TAGS = {
     messages.DEBUG: "debug",

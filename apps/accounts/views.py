@@ -230,7 +230,7 @@ def token_list_view(request):
             "form": form,
             "new_raw_token": new_raw_token,
             "can_manage_all": can_manage_all,
-            "mcp_url": request.build_absolute_uri("/mcp/"),
+            "mcp_url": request.build_absolute_uri("/api/mcp"),
         },
     )
 

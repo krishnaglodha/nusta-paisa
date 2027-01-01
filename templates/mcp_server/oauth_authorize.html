@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Authorize Connector | {{ company_settings.company_name|default:"Rotten Grapes Private Limited" }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
+</head>
+<body class="bg-white min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md border border-slate-200 rounded-2xl p-7 shadow-sm space-y-5">
+    <div class="flex items-center gap-3">
+      {% if company_settings.logo %}
+        <img src="{{ company_settings.logo.url }}" alt="{{ company_settings.company_name }}" class="h-10 w-10 rounded-lg object-contain shrink-0">
+      {% else %}
+        <img src="{% static 'image/rottengrapes_logo.png' %}" alt="Rotten Grapes Private Limited" class="h-10 w-10 rounded-lg object-contain shrink-0">
+      {% endif %}
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Authorize Remote MCP</h1>
+        <p class="text-xs text-slate-500">{{ company_settings.company_name|default:"nusta-paisa" }} · OAuth 2.1 + PKCE</p>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ error }}</div>
+      <a href="{% url 'core:dashboard' %}" class="block text-center py-2 px-4 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">Back to Home</a>
+    {% else %}
+      <div class="rounded-xl border border-[#39C5C7]/40 bg-[#39C5C7]/5 p-4 text-sm space-y-2">
+        <div>
+          <span class="font-semibold text-slate-900">{{ oauth_client.client_name }}</span>
+          <span class="text-slate-600">is requesting access to your MCP tools as</span>
+          <span class="font-semibold text-slate-900">{{ request.user.get_full_name|default:request.user.username }}</span>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-[#CBC42B]/25 text-slate-800 ml-1">{{ request.user.get_role_display }}</span>
+        </div>
+        <div class="text-xs text-slate-500 break-all">Redirect URI: <code>{{ redirect_uri }}</code></div>
+        <div class="text-xs text-slate-500">Scope: <code class="px-1 rounded bg-white border">{{ scope }}</code></div>
+      </div>
+
+      <p class="text-xs text-slate-500">Only authorize connectors you trust (e.g., Claude, ChatGPT, or your own desktop client). You can revoke access by rotating your secret or deactivating your user account.</p>
+
+      <form method="post" class="flex items-center gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="client_id" value="{{ oauth_client.client_id }}">
+        <input type="hidden" name="redirect_uri" value="{{ redirect_uri }}">
+        <input type="hidden" name="response_type" value="{{ response_type }}">
+        <input type="hidden" name="code_challenge" value="{{ code_challenge }}">
+        <input type="hidden" name="code_challenge_method" value="{{ code_challenge_method }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="state" value="{{ state }}">
+        <button type="submit" name="decision" value="deny" class="flex-1 py-2.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button>
+        <button type="submit" name="decision" value="allow" class="flex-1 py-2.5 rounded-lg text-sm font-medium btn-primary cursor-pointer">Allow Access</button>
+      </form>
+    {% endif %}
+  </div>
+</body>
+</html>

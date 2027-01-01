@@ -3,9 +3,11 @@
 {% block page_title %}MCP API Tokens{% endblock %}
 {% block content %}
 <div class="mb-6 rounded-xl border border-[#39C5C7]/40 bg-[#39C5C7]/5 p-4 text-sm">
-  <div class="font-semibold text-slate-900">Streamable HTTP MCP Endpoint</div>
+  <div class="font-semibold text-slate-900">Remote MCP Endpoint (Streamable HTTP · Spec 2025-03-26)</div>
   <div class="mt-1 font-mono text-xs text-slate-700 break-all">{{ mcp_url }}</div>
-  <p class="text-xs text-slate-500 mt-1">Pass header <code class="bg-white px-1 rounded border">Authorization: Bearer &lt;token&gt;</code>. All MCP tools automatically enforce your role (<strong>{{ request.user.get_role_display }}</strong>) and Sales scoping.</p>
+  <p class="text-xs text-slate-500 mt-1">
+    Supports <strong>Claude Connectors &amp; ChatGPT Connectors</strong> (OAuth 2.1 + PKCE <code>S256</code> auto-discovery) as well as direct Bearer tokens (<code class="bg-white px-1 rounded border">Authorization: Bearer &lt;token&gt;</code>) for Claude Code, Claude Desktop, and scripts. All tools enforce your role (<strong>{{ request.user.get_role_display }}</strong>) and Sales scoping.
+  </p>
 </div>
 
 {% if new_raw_token %}
