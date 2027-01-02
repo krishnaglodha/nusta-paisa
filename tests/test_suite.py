@@ -1061,3 +1061,37 @@ def test_user_deactivate_and_delete(base_setup):
     client.post(reverse("accounts:user_delete", args=[sales_a.pk]))
     sales_a.refresh_from_db()
     assert sales_a.is_active is False
+
+
+def test_users_crud_ceo_only(base_setup):
+    from apps.mcp_server.tools import call_tool_for_user
+
+    target = User.objects.create_user(
+        username="target_user", email="target@example.com", password="StrongPass@2027", role=User.Role.SALES
+    )
+    client = DjangoClient()
+
+    # CA, Vendor Manager, and Sales are ALL blocked (403) on every user CRUD endpoint + MCP
+    for role_key in ("ca", "vm", "sales_a"):
+        u = base_setup[role_key]
+        client.force_login(u)
+        assert client.get(reverse("accounts:user_list")).status_code == 403
+        assert client.get(reverse("accounts:user_create")).status_code == 403
+        assert client.post(reverse("accounts:user_create"), {"username": "x"}).status_code == 403
+        assert client.get(reverse("accounts:user_edit", args=[target.pk])).status_code == 403
+        assert client.post(reverse("accounts:user_edit", args=[target.pk]), {}).status_code == 403
+        assert client.post(reverse("accounts:user_toggle_active", args=[target.pk])).status_code == 403
+        assert client.post(reverse("accounts:user_delete", args=[target.pk])).status_code == 403
+        assert client.post(reverse("accounts:user_resend_invite", args=[target.pk])).status_code == 403
+        try:
+            call_tool_for_user(u, "list_users", {})
+            raise AssertionError(f"{role_key} should not access list_users MCP tool")
+        except PermissionError:
+            pass
+
+    # CEO has full access
+    client.force_login(base_setup["ceo"])
+    assert client.get(reverse("accounts:user_list")).status_code == 200
+    assert client.get(reverse("accounts:user_create")).status_code == 200
+    assert client.get(reverse("accounts:user_edit", args=[target.pk])).status_code == 200
+    assert isinstance(call_tool_for_user(base_setup["ceo"], "list_users", {}), list)
