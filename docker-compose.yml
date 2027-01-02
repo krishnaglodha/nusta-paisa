@@ -37,10 +37,10 @@ services:
     command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120 --reload
     volumes:
       - .:/app
-      - media_data:/app/media
+      - ./media:/app/media
       - static_data:/app/staticfiles
     ports:
-      - "8000:8000"
+      - "${WEB_BIND_HOST:-127.0.0.1}:${WEB_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -55,7 +55,7 @@ services:
     command: celery -A config worker -l info --concurrency=2
     volumes:
       - .:/app
-      - media_data:/app/media
+      - ./media:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -70,7 +70,7 @@ services:
     command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     volumes:
       - .:/app
-      - media_data:/app/media
+      - ./media:/app/media
     depends_on:
       db:
         condition: service_healthy
@@ -80,5 +80,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  media_data:
   static_data:

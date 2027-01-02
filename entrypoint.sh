@@ -30,7 +30,7 @@ if [ "$RUN_COLLECTSTATIC" = "1" ]; then
   if [ -f /app/static/src/input.css ] && command -v tailwindcss >/dev/null 2>&1; then
     tailwindcss -i /app/static/src/input.css -o /app/static/css/app.css --minify || true
   fi
-  python manage.py collectstatic --noinput
+  python manage.py collectstatic --noinput --clear --ignore src
 fi
 
 exec "$@"

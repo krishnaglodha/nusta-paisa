@@ -1,0 +1,99 @@
+name: Deploy nusta-paisa
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: nusta-paisa-main
+  cancel-in-progress: false
+
+jobs:
+  # ============================================================
+  # JOB 1: Deploy to Production Server
+  # ============================================================
+  deploy:
+    name: Deploy to Production Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Deploy to Production Server
+        uses: appleboy/ssh-action@v1.2.0
+
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+
+          script_stop: true
+
+          script: |
+            set -Eeuo pipefail
+
+            PROJECT_DIR="/opt/nusta-paisa"
+            BRANCH="main"
+            TARGET_SHA="${{ github.sha }}"
+
+            echo ""
+            echo "============================================================"
+            echo "                  NUSTA-PAISA CI/CD"
+            echo "============================================================"
+            echo "Repository : ${{ github.repository }}"
+            echo "Branch     : $BRANCH"
+            echo "Project    : $PROJECT_DIR"
+            echo "Server     : $(hostname)"
+            echo "Started    : $(date)"
+            echo "============================================================"
+            echo ""
+
+            echo "[1/4] Checking project directory..."
+            if [ ! -d "$PROJECT_DIR" ]; then
+              echo "ERROR: Project directory not found: $PROJECT_DIR"
+              exit 1
+            fi
+            cd "$PROJECT_DIR"
+            pwd
+
+            echo "Updating repository to $TARGET_SHA..."
+            REPO_URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git fetch --prune "$REPO_URL" "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+            if ! git cat-file -e "${TARGET_SHA}^{commit}"; then
+              echo "ERROR: Trigger commit not available: $TARGET_SHA"
+              exit 1
+            fi
+            git checkout --force "$BRANCH"
+            git reset --hard "$TARGET_SHA"
+            echo "Deploying commit: $(git rev-parse --short HEAD)"
+
+            echo ""
+            echo "[2/4] Checking deploy.sh and .env..."
+            if [ ! -f "deploy.sh" ]; then
+              echo "ERROR: deploy.sh not found"
+              exit 1
+            fi
+            if [ ! -f ".env" ]; then
+              echo "ERROR: .env not found in $PROJECT_DIR"
+              exit 1
+            fi
+
+            echo ""
+            echo "[3/4] Making scripts executable..."
+            chmod +x deploy.sh entrypoint.sh
+
+            echo ""
+            echo "[4/4] Starting deployment..."
+            SKIP_GIT_SYNC=1 bash deploy.sh
+
+            echo ""
+            echo "============================================================"
+            echo "             NUSTA-PAISA DEPLOYMENT COMPLETED"
+            echo "============================================================"
+            echo "Server    : $(hostname)"
+            echo "Completed : $(date)"
+            echo "============================================================"
