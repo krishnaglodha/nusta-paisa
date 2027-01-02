@@ -49,6 +49,11 @@ class User(AbstractUser):
     def effective_role(self):
         return self.Role.CEO if self.is_superuser else self.role
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.is_superuser and self.role == self.Role.SALES:
+            self.role = self.Role.CEO
+        super().save(*args, **kwargs)
+
 
 class APIToken(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="api_tokens")
